@@ -35,6 +35,7 @@ MIGRATION = ROOT / "postgres" / "migrations" / "331_alert_whatsapp_configuration
 ROLLBACK = ROOT / "postgres" / "maintenance" / "331_alert_whatsapp_configuration_rollback.sql"
 ROLLBACK_332 = ROOT / "postgres" / "maintenance" / "332_alert_whatsapp_consent_wording_rollback.sql"
 ROLLBACK_333 = ROOT / "postgres" / "maintenance" / "333_alert_whatsapp_delivery_rollback.sql"
+ROLLBACK_334 = ROOT / "postgres" / "maintenance" / "334_alert_whatsapp_internal_test_enrolment_rollback.sql"
 MIGRATION_323 = ROOT / "postgres" / "migrations" / "323_alert_rule_write_functions.sql"
 
 # Fictional numbers only (North American 555-0100..0199 is reserved for fiction).
@@ -829,6 +830,7 @@ def test_rollback_deletes_all_numbers_and_restores_the_323_functions(world):
         cur.execute(_sql_without_transaction_control(ROLLBACK))
     cur.execute("ROLLBACK TO SAVEPOINT order_check")
     # ... so 333 (delivery) and 332 go first (332 deletes the numbers), then 331.
+    cur.execute(_sql_without_transaction_control(ROLLBACK_334))  # 334 builds on 333
     cur.execute(_sql_without_transaction_control(ROLLBACK_333))
     cur.execute(_sql_without_transaction_control(ROLLBACK_332))
     assert any("deleting 1 recipient number(s); switching off WhatsApp on 1 rule(s)" in n for n in notices), notices
