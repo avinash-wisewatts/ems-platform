@@ -42,6 +42,7 @@ Rules:
 | Version | Statement text (as stored; `{business_name}` is filled per customer) | Product approval (who, date) | Legal review (L-1) | Status |
 |---|---|---|---|---|
 | `WA-OPTIN-1` | I confirm that this person has explicitly agreed to receive operational alert notifications from {business_name} on WhatsApp at this number. These messages are delivered by WiseWatts as {business_name}'s technology platform. No marketing messages will be sent. | Product Owner, 2026-11-24 (with R9) | **Pending** ([legal-review-package.md](legal-review-package.md)) | Product-approved; loaded by migration 332 as `PENDING` (not yet deployed); opt-ins closed |
+| `WA-INTERNAL-TEST-1` | WiseWatts internal staging test: this WiseWatts-owned test handset, verified as a test recipient in Meta, is enrolled by the Product Owner to receive test copies of {business_name} operational alert notifications on WhatsApp. It is not a customer recipient and this wording has not been reviewed by Legal. | Product Owner, 2026-12-03 (internal staging test authorisation) | **Not reviewed** (`PENDING`; this is not a customer consent wording) | **Internal test only** — migration 334 (staging/test). Retired at creation: never current, never shown to or confirmable by an administrator; used only by the operator enrolment of one WiseWatts-owned number on the Coimbatore AHU-2 rule (at most 7 days). Not a Legal approval; customer opt-ins stay closed |
 
 Example as shown to an administrator, for a fictional customer "Example
 Hotels Pvt Ltd":

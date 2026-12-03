@@ -11,3 +11,4 @@ migration_id,environments,reason
 331_alert_whatsapp_configuration,staging|test,WhatsApp Phase 1 is staging-only: production waits for ADR-024 in production (D11) and ADR-026 Decided (D13)
 332_alert_whatsapp_consent_wording,staging|test,WhatsApp Phase 1 is staging-only: production waits for ADR-024 in production (D11) and ADR-026 Decided (D13)
 333_alert_whatsapp_delivery,staging|test,WhatsApp delivery (ADR-026 Phase 2) is staging-only: production waits for ADR-024 in production (D11) and ADR-026 Decided (D13)
+334_alert_whatsapp_internal_test_enrolment,staging|test,WhatsApp internal test enrolment (ADR-026 Phase 2; Product Owner 2026-12-03) is staging-only: one WiseWatts-owned test number on the Coimbatore AHU-2 rule for at most 7 days; never production

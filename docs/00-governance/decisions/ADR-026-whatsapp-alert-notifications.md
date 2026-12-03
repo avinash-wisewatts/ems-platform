@@ -149,6 +149,61 @@ functions. *Superseded: Architecture approved R5 later on 2026-11-23
 (ADR-024 Amendment 2 approval notes; review record §7).* This ADR
 remains **Proposed**.
 
+### Internal staging test enrolment (Product Owner, 2026-12-03; migration 334)
+
+**Decision.** The Product Owner authorised one controlled staging delivery
+test to a single WiseWatts-owned, Meta-verified test handset **before** Legal
+has reviewed the customer opt-in wording WA-OPTIN-1, and asked that Legal
+approval not be made a prerequisite for that test. It is implemented as a
+narrow, auditable exception (migration 334, `staging|test` only), not as a
+Legal approval:
+
+- **Nothing is recorded as Legal-approved.** WA-OPTIN-1 keeps
+  `legal_review_status = 'PENDING'` and no reviewer. L-1–L-3 stay open.
+- **Customer path unchanged.** The portal save/read functions (332), the
+  API and the web panel still refuse every new number while WA-OPTIN-1 is
+  PENDING (`whatsapp_consent_legal_review_pending`).
+- **Separate, truthful wording.** The test recipient is recorded under
+  `WA-INTERNAL-TEST-1` (WiseWatts-owned test handset enrolled by the Product
+  Owner; not a customer recipient; not Legal-reviewed). It is retired at
+  creation, so it is never the current wording and no administrator can be
+  shown or confirm it. It stays Legal `PENDING`.
+- **Register of the exception.** `analytics.alert_whatsapp_internal_test_enrolments`
+  records rule, number, authoriser (role fixed to Product Owner), reference,
+  WiseWatts-owned and Meta-verified attestations, expiry and revocation.
+  Constraints: the only permitted rule is Coimbatore
+  "Seasons Restaurant AHU-2 Out of Hours Operation"
+  (`d8bc1522-6a34-4d10-b080-6b871d8e70c8`); at most **one** unrevoked
+  enrolment; expiry at most **7 days**; full number cleared on revocation.
+- **Operator-only.** `enrol_whatsapp_internal_test_recipient` /
+  `revoke_whatsapp_internal_test` are SECURITY DEFINER, owned by
+  `ems_admin`, executable by no application role (not `ems_app`, not
+  `ems_customer_api`). Enrol refuses unless the rule is the enabled AHU-2
+  rule, no other rule has WhatsApp on, the rule has no recipients, the
+  recording user is an active alert configurer of the site (not an
+  automation account) and the organisation has a legal name. Both write an
+  admin audit event with the masked number and `legal_approval: false`.
+  Neither touches `analytics.alert_rules`, `analytics.alerts` or evaluator
+  timers.
+- **One alternative in the delivery consent check.** `alert_whatsapp_enqueue`
+  and `claim_whatsapp_deliveries` accept *Legal-APPROVED wording* **or**
+  `alert_whatsapp_internal_test_eligible(rule, number, version)` — TRUE only
+  for a recipient recorded under `WA-INTERNAL-TEST-1` whose rule and number
+  match an unrevoked, unexpired enrolment. A recipient recorded under
+  WA-OPTIN-1 can never match. All other safeguards are unchanged (both send
+  switches, allowlist, tenant isolation, D7, D14, expiry, masked history).
+- **Production.** Never: `staging|test` scope; production deploys refuse the
+  migration and the environment-scope gate requires its objects to be absent.
+- **Removal.** When Legal approves WA-OPTIN-1 (or the test ends), revoke the
+  enrolment and remove the exception with its rollback
+  (`postgres/maintenance/334_…_rollback.sql`, restores the 333 function
+  bodies verbatim) or a follow-up migration.
+
+Execution (enrolment, allowlist, both switches, sender start, the test
+night) remains separately approved per the
+[runbook](../../10-operations/prepared/whatsapp-first-controlled-send-staging-runbook.md).
+This ADR remains **Proposed**.
+
 ## Alternatives considered
 
 - **Keep WhatsApp on the rule as a rule field** — rejected (D6): editing
@@ -172,3 +227,8 @@ remains **Proposed**.
 - Staging and production definitions of the rule write functions will
   differ while migration 331 is staging/test-only; production receives
   them only with the WhatsApp production release (D11).
+- While migration 334 is applied, staging's `alert_whatsapp_enqueue` and
+  `claim_whatsapp_deliveries` differ from their 333 definitions by the
+  internal-test alternative only; remove it (rollback or follow-up
+  migration) once the internal test is over or WA-OPTIN-1 is Legal-approved.
+  334 never reaches production.

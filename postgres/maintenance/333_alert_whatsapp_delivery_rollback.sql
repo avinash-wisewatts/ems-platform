@@ -10,6 +10,16 @@
 
 BEGIN;
 
+-- Migration 334 (internal test enrolment) redefines two 333 functions: roll
+-- it back first (postgres/maintenance/334_alert_whatsapp_internal_test_enrolment_rollback.sql).
+DO $order$
+BEGIN
+    IF EXISTS (SELECT 1 FROM admin.schema_migrations WHERE migration_id = '334_alert_whatsapp_internal_test_enrolment') THEN
+        RAISE EXCEPTION 'Rollback 333 refused: migration 334 is applied; run its rollback first.';
+    END IF;
+END;
+$order$;
+
 DO $report$
 BEGIN
     RAISE NOTICE 'Rollback 333: deleting % WhatsApp delivery record(s) (% pending).',

@@ -64,6 +64,10 @@ COPY postgres/maintenance/332_alert_whatsapp_consent_wording_rollback.sql /works
 # Rollback of migration 333 (WhatsApp delivery), run first by the 332 / 331
 # rollback tests and by app/tests/test_alert_whatsapp_delivery_db.py.
 COPY postgres/maintenance/333_alert_whatsapp_delivery_rollback.sql /workspace/postgres/maintenance/333_alert_whatsapp_delivery_rollback.sql
+# Rollback of migration 334 (WhatsApp internal test enrolment), run before the
+# 333 rollback by the 333 / 332 / 331 rollback tests and by
+# app/tests/test_alert_whatsapp_internal_test_db.py.
+COPY postgres/maintenance/334_alert_whatsapp_internal_test_enrolment_rollback.sql /workspace/postgres/maintenance/334_alert_whatsapp_internal_test_enrolment_rollback.sql
 COPY scripts/test /workspace/scripts/test
 # Phase 4 routing generator: spec, template, generator, and committed artifact
 # consumed by app/tests/test_routing_generator_contract.py.

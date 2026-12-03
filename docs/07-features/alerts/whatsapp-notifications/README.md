@@ -98,6 +98,19 @@ opt-ins are refused while it is (`whatsapp_consent_legal_review_pending`).
 Opening them is a separate, separately approved migration that records
 Legal's approval.
 
+**Exception — internal staging test enrolment (Product Owner, 2026-12-03;
+migration 334, staging/test only).** The Product Owner authorised one
+controlled delivery test to a single WiseWatts-owned, Meta-verified test
+handset on the Coimbatore AHU-2 rule without waiting for Legal. This is
+**not** a Legal approval: `WA-OPTIN-1` stays `PENDING`, customer opt-ins stay
+closed, and the portal/API path is unchanged. An operator-only, audited
+enrolment (one number, the AHU-2 rule only, at most 7 days, one enrolment
+at a time) records the test recipient under the retired, Legal-`PENDING`
+wording `WA-INTERNAL-TEST-1`; only that recipient passes the delivery consent
+check. Details: [ADR-026](../../../00-governance/decisions/ADR-026-whatsapp-alert-notifications.md)
+(internal staging test enrolment); execution steps and their separate
+approvals: [runbook](../../../10-operations/prepared/whatsapp-first-controlled-send-staging-runbook.md).
+
 Neither decision enables sending: Phase 1 still sends nothing (`messages_active` is always false), and only WiseWatts-controlled test numbers may be entered on staging (D17).
 
 ## 3. Assumptions
