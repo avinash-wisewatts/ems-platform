@@ -25,6 +25,7 @@ from tests.test_alert_rules_db import CONNINFO, create, evaluate, tx, world  # n
 from tests.test_alert_whatsapp_config_db import (  # noqa: F401  (wa is a fixture)
     ROLLBACK_333,
     ROLLBACK_334,
+    ROLLBACK_335,
     ROOT,
     _sql_without_transaction_control,
     automation,
@@ -435,6 +436,7 @@ def test_rollback_order_and_rollback_restore_the_333_functions(it):
 
     notices: list[str] = []
     cur.connection.add_notice_handler(lambda n: notices.append(n.message_primary))
+    cur.execute(_sql_without_transaction_control(ROLLBACK_335))  # 335 builds on 334
     cur.execute(_sql_without_transaction_control(ROLLBACK_334))
     assert any("1 enrolment(s) (1 unrevoked), 1 internal test recipient(s)" in n for n in notices), notices
 
