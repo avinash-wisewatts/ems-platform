@@ -111,6 +111,20 @@ check. Details: [ADR-026](../../../00-governance/decisions/ADR-026-whatsapp-aler
 (internal staging test enrolment); execution steps and their separate
 approvals: [runbook](../../../10-operations/prepared/whatsapp-first-controlled-send-staging-runbook.md).
 
+**Exception — synthetic staging delivery test (Product Owner, 2026-12-07;
+migration 335, staging/test only).** Because Coimbatore telemetry stopped on
+2026-12-03, the Product Owner authorised one end-to-end delivery of a clearly
+labelled synthetic message ("TEST ONLY: synthetic WhatsApp delivery check")
+to the same WiseWatts-owned, Meta-verified test handset. It uses the real
+outbox, sender and receipt webhook but creates no alert occurrence and writes
+no rule, WhatsApp setting or recipient; the AHU-1 / AHU-2 rules are not
+touched. Operator-only and audited; one message per authorisation, never
+retried, at most 2 hours; recorded under the retired, Legal-`PENDING` wording
+`WA-INTERNAL-SYNTHETIC-1`. **Not** a Legal approval. Details:
+[ADR-026](../../../00-governance/decisions/ADR-026-whatsapp-alert-notifications.md)
+(synthetic staging delivery test); steps and approvals:
+[synthetic test runbook](../../../10-operations/prepared/whatsapp-synthetic-test-staging-runbook.md).
+
 Neither decision enables sending: Phase 1 still sends nothing (`messages_active` is always false), and only WiseWatts-controlled test numbers may be entered on staging (D17).
 
 ## 3. Assumptions

@@ -204,6 +204,74 @@ night) remains separately approved per the
 [runbook](../../10-operations/prepared/whatsapp-first-controlled-send-staging-runbook.md).
 This ADR remains **Proposed**.
 
+### Synthetic staging delivery test (Product Owner, 2026-12-07; migration 335)
+
+**Decision.** Coimbatore telemetry stopped on 2026-12-03 (no MQTT since
+21:24 IST), so the natural AHU-2 occurrence the 334 test depends on cannot
+arise. The Product Owner asked that WhatsApp testing not wait for it and
+authorised **one** end-to-end staging delivery of a clearly labelled
+**synthetic** message to the WiseWatts-owned, Meta-verified test handset,
+without fabricating or changing a genuine alert occurrence and without
+touching the AHU-1 / AHU-2 configuration. Implemented as migration 335
+(`staging|test` only). It is not a Legal approval:
+
+- **Same delivery path, no alert.** The synthetic message is one row on the
+  existing outbox `analytics.alert_whatsapp_deliveries`, claimed and sent by
+  the unchanged sender (allowlist, at-most-once in-flight marker, Meta
+  client) and tracked by the unchanged signed receipt webhook. No row is
+  written to `analytics.alerts`, `analytics.alert_rules`,
+  `analytics.alert_rule_whatsapp_settings` or
+  `analytics.alert_rule_whatsapp_recipients`. No application code changes.
+- **Outbox kind.** New column `synthetic_test_id` (UNIQUE: one delivery per
+  test). `alert_id`, `rule_id`, `recipient_id`, `organization_id`, `site_id`
+  became nullable; the CHECK `alert_whatsapp_deliveries_kind_chk` keeps every
+  alert delivery exactly as strict as before (all five present) and requires
+  all five NULL for a synthetic delivery, which therefore belongs to no
+  tenant, site or rule and never appears in a portal rule history.
+  `alert_whatsapp_deliveries_synthetic_version_chk`: only a synthetic delivery
+  may use `WA-INTERNAL-SYNTHETIC-1`, and it may use nothing else.
+- **Separate, truthful wording.** `WA-INTERNAL-SYNTHETIC-1` (WiseWatts-owned
+  test handset; one synthetic message; not about any customer; not a customer
+  recipient; not Legal-reviewed) — retired at creation, Legal `PENDING`,
+  never current. `WA-OPTIN-1` unchanged (`PENDING`).
+- **Register.** `analytics.alert_whatsapp_synthetic_tests`: number (cleared on
+  close), Product Owner name (role fixed) and reference, WiseWatts-owned and
+  Meta-verified attestations, expiry at most **2 hours**, state
+  AUTHORISED → ENQUEUED → CLOSED, at most **one** open test, queued at most
+  once.
+- **Operator-only, audited.** `authorise_` / `enqueue_` /
+  `close_whatsapp_synthetic_test` and `get_whatsapp_synthetic_test` are
+  SECURITY DEFINER, owned by `ems_admin`, executable by no application role.
+  Authorise and enqueue require an active WiseWatts staff administrator
+  (GLOBAL scope, not an automation account). Enqueue refuses unless the
+  database send switch is already on and nothing customer-facing is live: no
+  rule with WhatsApp on, no recipient at all, no 334 enrolment in force, no
+  pending delivery. The message (six template variables) is fixed by the
+  function: `WiseWatts (internal test)`, `TEST ONLY: synthetic WhatsApp
+  delivery check`, `No real asset (synthetic)`, `Test value greater than 0`,
+  `1`, enqueue time (Asia/Kolkata). Audit events
+  `ALERT_WHATSAPP_SYNTHETIC_TEST_AUTHORISED | _ENQUEUED | _CLOSED` carry the
+  masked number only and no organisation/site.
+- **No second send.** `claim_whatsapp_deliveries` gains one branch for
+  synthetic deliveries (send switch on, 60-minute window, **first attempt
+  only**, test ENQUEUED and unexpired with the same number, and isolation:
+  no WhatsApp settings on and no 334 enrolment). `record_whatsapp_send_result`
+  records a RETRY outcome of a synthetic delivery as `FAILED /
+  RETRY_NOT_ALLOWED`. Alert deliveries keep the 334 / 333 bodies byte for
+  byte (asserted by tests).
+- **Production.** Never: `staging|test` scope; production deploys refuse it
+  and the environment-scope gate requires its objects to be absent.
+- **Removal.** `postgres/maintenance/335_alert_whatsapp_synthetic_test_rollback.sql`
+  (restores the 334 claim and 333 send-result bodies verbatim, deletes the
+  synthetic delivery records, restores the NOT NULL alert columns, drops the
+  register and functions; audit events kept). The 334 rollback refuses while
+  335 is applied.
+
+Execution (allowlist, authorisation, both switches, sender start, the one
+send, close-out) remains separately approved per the
+[synthetic test runbook](../../10-operations/prepared/whatsapp-synthetic-test-staging-runbook.md).
+This ADR remains **Proposed**.
+
 ## Alternatives considered
 
 - **Keep WhatsApp on the rule as a rule field** — rejected (D6): editing

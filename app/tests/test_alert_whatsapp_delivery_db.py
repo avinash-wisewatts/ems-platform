@@ -22,6 +22,7 @@ from tests.test_alert_whatsapp_config_db import (  # noqa: F401  (wa is a fixtur
     ROLLBACK_332,
     ROLLBACK_333,
     ROLLBACK_334,
+    ROLLBACK_335,
     ROOT,
     _sql_without_transaction_control,
     new,
@@ -624,6 +625,7 @@ def test_rollback_order_and_rollback(d):
     cur.execute("ROLLBACK TO SAVEPOINT order_check")
     notices: list[str] = []
     cur.connection.add_notice_handler(lambda n: notices.append(n.message_primary))
+    cur.execute(_sql_without_transaction_control(ROLLBACK_335))  # 335 builds on 334
     cur.execute(_sql_without_transaction_control(ROLLBACK_334))  # 334 builds on 333
     cur.execute(_sql_without_transaction_control(ROLLBACK_333))
     assert any("deleting 2 WhatsApp delivery record(s) (2 pending)" in n for n in notices), notices

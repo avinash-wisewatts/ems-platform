@@ -17,6 +17,16 @@
 
 BEGIN;
 
+-- Migration 335 (synthetic delivery test) redefines claim_whatsapp_deliveries
+-- again: roll it back first (postgres/maintenance/335_alert_whatsapp_synthetic_test_rollback.sql).
+DO $order$
+BEGIN
+    IF EXISTS (SELECT 1 FROM admin.schema_migrations WHERE migration_id = '335_alert_whatsapp_synthetic_test') THEN
+        RAISE EXCEPTION 'Rollback 334 refused: migration 335 is applied; run its rollback first.';
+    END IF;
+END;
+$order$;
+
 DO $report$
 BEGIN
     RAISE NOTICE 'Rollback 334: % enrolment(s) (% unrevoked), % internal test recipient(s) to remove.',

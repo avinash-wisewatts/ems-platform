@@ -6,6 +6,10 @@ was rejected and removed.
 Revision 3 (2026-12-03): Product Owner authorisation replaces the Legal prerequisite for this one internal test. The test
 recipient is enrolled through migration 334 (internal test enrolment) instead of the portal; WA-OPTIN-1 stays Legal
 **PENDING** and customer opt-ins stay closed.
+Revision 4 (2026-12-07): Coimbatore telemetry stopped on 2026-12-03, so no natural AHU-2 occurrence can arise. The first
+send now follows the [synthetic test runbook](whatsapp-synthetic-test-staging-runbook.md) (migration 335; no alert
+occurrence, AHU-1/AHU-2 untouched). This runbook stays valid for a later natural-occurrence test once telemetry returns; its
+Conventions and rollback steps R1–R3 are reused there.
 Scope: ADR-026 Phase 2, staging. **Production: out of scope; no step here may be run against production.**
 
 Objective: deliver **exactly one** WhatsApp operational alert, template `ems_operational_alert` (Utility, `en_US`), from the
