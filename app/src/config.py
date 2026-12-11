@@ -56,15 +56,13 @@ class CoreSettings(BaseSettings):
         alias="EMS_REPORTS_ENABLED",
     )
 
-    # WhatsApp alert delivery (ADR-026): off unless the environment sets it.
-    # Its database objects (migrations 331-335) are staging-only
-    # (postgres/migration_environment_scope.csv), so with the flag off no
-    # WhatsApp route is mounted and the alert rules API never calls a WhatsApp
-    # function: alert rules work without the WhatsApp schema. It sends nothing
-    # by itself (see EMS_WHATSAPP_SENDING_ENABLED, whatsapp_config.py).
-    whatsapp_enabled: bool = Field(
-        default=False,
-        alias="EMS_WHATSAPP_ENABLED",
+    # Create report (ADR-025) on its own: where the Reports export is not
+    # approved (production), it can be enabled without mounting the export
+    # routes or starting the export worker. Unset follows EMS_REPORTS_ENABLED.
+    # Read it through create_report_enabled.
+    site_reports_enabled: bool | None = Field(
+        default=None,
+        alias="EMS_SITE_REPORTS_ENABLED",
     )
 
     # Reports tab export (report_export_service.py / report_export_worker.py).
@@ -124,6 +122,11 @@ class CoreSettings(BaseSettings):
         extra="ignore",
         case_sensitive=True,
     )
+
+    @property
+    def create_report_enabled(self) -> bool:
+        """Whether Create report (pages, API, worker) runs in this process."""
+        return self.reports_enabled if self.site_reports_enabled is None else self.site_reports_enabled
 
     @property
     def database_dsn(self) -> str:

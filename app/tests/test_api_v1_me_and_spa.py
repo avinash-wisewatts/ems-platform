@@ -218,3 +218,15 @@ def test_openapi_documents_me_without_disturbing_phase7_paths() -> None:
         assert set(paths[p]) == {"get"}
 
     assert "CurrentUserResponse" in schema["components"]["schemas"]
+
+
+def test_me_with_create_report_only_advertises_view_and_generate_but_not_export(
+    portal_client, monkeypatch, reports_disabled
+) -> None:
+    from src.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "site_reports_enabled", True)
+    _login(portal_client, monkeypatch, role_code="ADMIN", scope="GLOBAL")
+    permissions = set(portal_client.get("/api/v1/me").json()["permissions"])
+    assert {"report.view", "report.generate"} <= permissions
+    assert "report.export" not in permissions

@@ -141,7 +141,7 @@ for expected in "[FAIL] 309_report_export_jobs is recorded in the production led
                 "[FAIL] 312_report_export_asset_selection_1m is recorded in the production ledger." \
                 "[FAIL] 310_preserved_rtdata_backfill is recorded in the production ledger." \
                 "[FAIL] table analytics.report_export_jobs (309_report_export_jobs) exists on production." \
-                "[FAIL] function analytics.get_portal_asset_measurements_1m (312_report_export_asset_selection_1m) exists on production." \
+                "[FAIL] function analytics.create_portal_report_export_job (312_report_export_asset_selection_1m) exists on production." \
                 "[FAIL] table telemetry.preserved_rtdata_packets (310_preserved_rtdata_backfill) exists on production."                 "[FAIL] 313_customer_api_role is recorded in the production ledger."                 "[FAIL] role ems_customer_api (313_customer_api_role) exists on production." \
                 "[FAIL] 314_customer_session_revocation is recorded in the production ledger." \
                 "[FAIL] table admin.portal_sessions (314_customer_session_revocation) exists on production."; do

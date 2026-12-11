@@ -1,5 +1,7 @@
 # Production release: Alerts (ADR-024, migrations 320–326) — plan
 
+> Superseded 2026-12-11 by [production-release-alerts-reports-no-whatsapp.md](production-release-alerts-reports-no-whatsapp.md); kept for the staging record.
+
 Status: PREPARED 2026-11-18 — **not approved, not run.** Every production
 step (backup, prechecks beyond read-only, dispatch, rollback) needs its own
 explicit approval. Owner: Engineering. Staging result:

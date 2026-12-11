@@ -100,4 +100,12 @@ Staging host ~1.9 GB RAM. One monthly report reads about 9 asset-weeks of 1-minu
 
 ## Before any production use (not approved)
 
-Product Owner approval (A106); a dedicated least-privilege `ems_report_worker` database role (A92); the automation account created under separate authorization (A93); migrations 328–330 moved out of the staging-only scope; production deployment workflow changes.
+Plan: [production release](../09-release-and-deployment/production-release-alerts-reports-no-whatsapp.md).
+Still required: Product Owner approval (A106, ADR-025 Amendment 2) and the
+automation account (A93).
+
+The worker's restricted login (A92, migration 337): an operator runs
+`ALTER ROLE ems_report_worker LOGIN PASSWORD '…'`, then creates
+`app/report-worker.env` (mode 600) from `app/report-worker.env.example`. It
+overrides only the database login of `app/.env`. On production the worker stays
+idle, with a warning, under any other role.

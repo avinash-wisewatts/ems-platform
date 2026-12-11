@@ -91,3 +91,34 @@ def test_on_with_the_worker_flag_off_mounts_routes_without_the_worker():
     state = _probe(EMS_REPORTS_ENABLED="true", EMS_REPORT_EXPORT_WORKER_ENABLED="false")
     assert state["mounted"] == state["report_paths"]
     assert state["worker_started"] is False
+
+
+# --- EMS_SITE_REPORTS_ENABLED: Create report without the Reports export ------------------
+
+CREATE_REPORT_PROBE = r"""
+import importlib, json, sys
+m = importlib.import_module(sys.argv[1])
+paths = {getattr(r, "path", "") for r in m.app.routes}
+print(json.dumps({"export": sorted(p for p in paths if "report-export" in p),
+                  "create": sorted(p for p in paths if "site-report" in p)}))
+"""
+
+
+def _routes(module: str, **overrides: str) -> dict:
+    env = {k: v for k, v in os.environ.items() if k not in ("EMS_REPORTS_ENABLED", "EMS_SITE_REPORTS_ENABLED")}
+    env.update(overrides)
+    env["PYTHONPATH"] = str(APP_DIR)
+    result = subprocess.run([sys.executable, "-c", CREATE_REPORT_PROBE, module], cwd=APP_DIR, env=env,
+                            capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+@pytest.mark.parametrize("module", ["src.main", "src.customer_main"])
+def test_create_report_can_be_enabled_without_the_export(module):
+    assert _routes(module) == {"export": [], "create": []}
+    only = _routes(module, EMS_SITE_REPORTS_ENABLED="true")
+    assert only["export"] == [] and "/api/v1/sites/{site_id}/site-reports" in only["create"]
+    both = _routes(module, EMS_REPORTS_ENABLED="true")      # staging: unchanged by the new flag
+    assert both["export"] and both["create"] == only["create"]
+    assert _routes(module, EMS_REPORTS_ENABLED="true", EMS_SITE_REPORTS_ENABLED="false")["create"] == []

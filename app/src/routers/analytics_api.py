@@ -349,9 +349,11 @@ async def get_current_user(request: Request) -> CurrentUserResponse:
     # report.export is echoed here. Where Reports is not enabled
     # (EMS_REPORTS_ENABLED off -- production) its routes are not mounted, so
     # the permission is not advertised; the role grant itself is unchanged.
+    # Create report (report.view / report.generate) has its own switch.
     if not get_core_settings().reports_enabled:
-        granted = granted - {PortalPermission.REPORT_EXPORT, PortalPermission.REPORT_VIEW,
-                             PortalPermission.REPORT_GENERATE}
+        granted = granted - {PortalPermission.REPORT_EXPORT}
+    if not get_core_settings().create_report_enabled:
+        granted = granted - {PortalPermission.REPORT_VIEW, PortalPermission.REPORT_GENERATE}
     # Same rule for the SPA's Admin -> Users section: user.manage is
     # advertised only by the process that mounts the user-management API
     # (the Administration App, src.main). The customer API never does

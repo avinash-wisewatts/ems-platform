@@ -33,7 +33,7 @@ def _ids_through(last: str) -> list[str]:
 
 
 def _run(tmp_path, *, environment="production", manifest=MANIFEST, scope=SCOPE, scope_aware="yes",
-         deny=SCOPE, ledger_ids=(), expected="311,315,316,317,318,319,320,321,322,323,324,325,326,327"):
+         deny=SCOPE, ledger_ids=(), expected="311,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,336,337"):
     ledger = tmp_path / "ledger.txt"
     ledger.write_text("\n".join(ledger_ids) + "\n", encoding="utf-8")
     result = subprocess.run(
@@ -48,16 +48,33 @@ def _run(tmp_path, *, environment="production", manifest=MANIFEST, scope=SCOPE, 
 PRODUCTION_LEDGER = _ids_through("308_")          # production today: head 308
 
 
-def test_production_today_applies_exactly_311_and_315_to_327(tmp_path):
+def test_production_from_308_applies_exactly_311_315_to_330_336_and_337(tmp_path):
     # 320-327 (ADR-024 Alerts; 327 = D-1/D-2 refinements) are production-applicable:
     # the next production release must declare them; 320 deletes the legacy
     # Energy Attention alerts.
     code, out = _run(tmp_path, ledger_ids=PRODUCTION_LEDGER)
     assert code == 0, out
-    assert ("Would apply (14): 311_recovery_lookup_event_time_bound 315_portal_user_management_hardening"
+    assert ("Would apply (19): 311_recovery_lookup_event_time_bound 315_portal_user_management_hardening"
             " 316_portal_user_functions_revoke_ems_readonly 317_ems_readonly_admin_least_privilege"
             " 318_ems_readonly_write_routines_revoke 319_portal_user_audit_history_read"
-            " 320_alert_legacy_retirement 321_alert_rules_schema 322_audit_actor_type 323_alert_rule_write_functions 324_alert_read_functions 325_alert_rule_evaluator 326_alert_customer_api_grants 327_alert_timing_grace_rule_wide_history") in out
+            " 320_alert_legacy_retirement 321_alert_rules_schema 322_audit_actor_type 323_alert_rule_write_functions 324_alert_read_functions 325_alert_rule_evaluator 326_alert_customer_api_grants 327_alert_timing_grace_rule_wide_history"
+            " 328_site_report_settings 329_site_reports 330_site_report_retrospective_baseline_and_portal_generation"
+            " 336_site_report_measurement_read 337_report_worker_role") in out
+
+
+def test_production_at_319_applies_exactly_alerts_and_create_report_without_whatsapp(tmp_path):
+    # Production's ledger since 2026-11-07 (release 8abd023): 311 and 315-319
+    # applied, nothing staging-only.
+    scoped_away = {l.split(",")[0] for l in SCOPE.read_text(encoding="utf-8").splitlines()[1:]
+                   if l and "production" not in l.split(",")[1].split("|")}
+    ledger = [i for i in _ids_through("319_") if i not in scoped_away]
+    code, out = _run(tmp_path, ledger_ids=ledger, expected="320,321,322,323,324,325,326,327,328,329,330,336,337")
+    assert code == 0, out
+    assert "Would apply (13):" in out
+    for whatsapp in ("331_", "332_", "333_", "334_", "335_"):
+        code, refused = _run(tmp_path, ledger_ids=ledger,
+                             expected=f"320,321,322,323,324,325,326,327,328,329,330,{whatsapp[:3]},336,337")
+        assert code == 1 and f"declared '{whatsapp[:3]}' matches 0 pending" in refused
 
 
 def test_production_release_must_declare_315(tmp_path):
@@ -165,7 +182,7 @@ def test_a_staging_only_migration_already_in_the_production_ledger_is_refused_up
 
 def test_staging_applies_staging_only_migrations(tmp_path):
     code, out = _run(tmp_path, environment="staging", ledger_ids=_ids_through("308_"),
-                     expected="309,310,312,311,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335")
+                     expected="309,310,312,311,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,336,337")
     assert code == 0, out
 
 
@@ -194,20 +211,10 @@ def test_scope_file_contract():
         "314_customer_session_revocation": "staging|test",
         # ADR-024 §18: explicitly every environment (deletes legacy alerts).
         "320_alert_legacy_retirement": "staging|production|test",
-        # ADR-025: Create report is not approved for production (A106).
-        "328_site_report_settings": "staging|test",
-        "329_site_reports": "staging|test",
-        # ADR-025 Amendment 1 (retrospective baseline, portal generation): staging/test only.
-        "330_site_report_retrospective_baseline_and_portal_generation": "staging|test",
-        # ADR-024 Amendment 2 / ADR-026 (Proposed): WhatsApp configuration, staging/test only.
-        "331_alert_whatsapp_configuration": "staging|test",
-        # WhatsApp opt-in wording WA-OPTIN-1 (R9, D21): staging/test only.
-        "332_alert_whatsapp_consent_wording": "staging|test",
-        "333_alert_whatsapp_delivery": "staging|test",
-        # WhatsApp internal test enrolment (Product Owner 2026-12-03): staging/test only.
-        "334_alert_whatsapp_internal_test_enrolment": "staging|test",
-        # WhatsApp synthetic delivery test (Product Owner 2026-12-07): staging/test only.
-        "335_alert_whatsapp_synthetic_test": "staging|test",
+        # ADR-025 Create report: production schema (needs the Product Owner approval superseding A106).
+        "328_site_report_settings": "staging|production|test",
+        "329_site_reports": "staging|production|test",
+        "330_site_report_retrospective_baseline_and_portal_generation": "staging|production|test",
     }
     manifest_ids = set(_ids_through("~never~"))
     assert set(scoped) <= manifest_ids
