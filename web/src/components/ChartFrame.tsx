@@ -123,6 +123,27 @@ export function formatValue(v: unknown): string {
   return typeof v === "number" ? v.toFixed(2) : String(v);
 }
 
+/** Width cap for a lone bar, which has no neighbour to take a width from. */
+const SINGLE_BAR_BAND_PX = 64;
+
+/** X domain for the "bar" variant: the data range plus half a bucket at each
+ *  end. Recharts centres a bar on its timestamp and sizes it from the
+ *  smallest gap between timestamps, so with a plain [dataMin, dataMax]
+ *  domain the first bar hangs over the Y axis and the last one over the
+ *  right edge. (Recharts' own `padding="gap"` is not usable: with two bars
+ *  it pads away the whole plot width.) Fewer than two distinct timestamps:
+ *  the data range itself, which centres a lone bar. */
+function barTimeDomain(points: ChartPoint[]): [number, number] | ["dataMin", "dataMax"] {
+  const times = points.map((p) => p.t).sort((a, b) => a - b);
+  let bucket = Infinity;
+  for (let i = 1; i < times.length; i++) {
+    const gap = times[i]! - times[i - 1]!;
+    if (gap > 0) bucket = Math.min(bucket, gap);
+  }
+  if (!Number.isFinite(bucket)) return ["dataMin", "dataMax"];
+  return [times[0]! - bucket / 2, times[times.length - 1]! + bucket / 2];
+}
+
 export function ChartFrame({
   points,
   valueLabel,
@@ -143,7 +164,7 @@ export function ChartFrame({
       <XAxis
         dataKey="t"
         type="number"
-        domain={["dataMin", "dataMax"]}
+        domain={variant === "bar" ? barTimeDomain(points) : ["dataMin", "dataMax"]}
         tickFormatter={(t: number) => formatTick(t, timeZone)}
         scale="time"
         minTickGap={40}
@@ -177,7 +198,12 @@ export function ChartFrame({
     variant === "bar" ? (
       <BarChart data={points} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
         {sharedAxes}
-        <Bar dataKey="value" fill="currentColor" isAnimationActive={false} />
+        <Bar
+          dataKey="value"
+          fill="currentColor"
+          isAnimationActive={false}
+          maxBarSize={points.length === 1 ? SINGLE_BAR_BAND_PX : undefined}
+        />
       </BarChart>
     ) : variant === "area" ? (
       <AreaChart data={points} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
