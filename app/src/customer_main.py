@@ -101,6 +101,7 @@ app.include_router(alerts_api_router)
 # Reports export routes exist only where Reports is enabled (staging-only).
 if settings.reports_enabled:
     app.include_router(report_exports_router)
+if settings.create_report_enabled:
     # Reports -> Create report (ADR-025): READ-ONLY report history, versions
     # and PDF download for every profile with site access (A5, A107).
     app.include_router(site_reports_router)

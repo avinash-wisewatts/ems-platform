@@ -2,7 +2,8 @@
 
     python -m src.report_worker_main
 
-Runs only where Reports is enabled (EMS_REPORTS_ENABLED, staging-only, A106);
+Runs only where Create report is enabled (EMS_SITE_REPORTS_ENABLED, or
+EMS_REPORTS_ENABLED where that is unset);
 otherwise it logs and idles so a mistakenly started container does nothing.
 Database credentials come from the existing environment mechanism
 (app/.env: the ems_app role on staging, A91).
@@ -33,8 +34,8 @@ async def main() -> None:
         except NotImplementedError:   # pragma: no cover (Windows)
             pass
     worker = SiteReportWorker(heartbeat_file=heartbeat)
-    if not settings.reports_enabled:
-        log.warning("EMS_REPORTS_ENABLED is off: the report worker stays idle.")
+    if not settings.create_report_enabled:
+        log.warning("Create report is off (EMS_SITE_REPORTS_ENABLED / EMS_REPORTS_ENABLED): the report worker stays idle.")
         while not stop.is_set():
             worker.beat()
             try:

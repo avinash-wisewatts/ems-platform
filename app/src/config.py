@@ -56,6 +56,15 @@ class CoreSettings(BaseSettings):
         alias="EMS_REPORTS_ENABLED",
     )
 
+    # Create report (ADR-025) on its own: where the Reports export is not
+    # approved (production), it can be enabled without mounting the export
+    # routes or starting the export worker. Unset follows EMS_REPORTS_ENABLED.
+    # Read it through create_report_enabled.
+    site_reports_enabled: bool | None = Field(
+        default=None,
+        alias="EMS_SITE_REPORTS_ENABLED",
+    )
+
     # Reports tab export (report_export_service.py / report_export_worker.py).
     # An export covers at most max_assets selected assets of a site and is
     # sized as buckets x columns over them: up to immediate_max_cells it
@@ -113,6 +122,11 @@ class CoreSettings(BaseSettings):
         extra="ignore",
         case_sensitive=True,
     )
+
+    @property
+    def create_report_enabled(self) -> bool:
+        """Whether Create report (pages, API, worker) runs in this process."""
+        return self.reports_enabled if self.site_reports_enabled is None else self.site_reports_enabled
 
     @property
     def database_dsn(self) -> str:
