@@ -273,9 +273,10 @@ services:
     # One job at a time, memory-capped for the small staging host (RK-1). No
     # ports: it serves nothing. Reads EMS data only through the portal-scoped
     # Analytics functions, as the automation account or the requesting
-    # WiseWatts Admin (A88-A91). Uses app/.env (the ems_app role on staging;
-    # a dedicated least-privilege ems_report_worker role is a production
-    # prerequisite, A92).
+    # WiseWatts Admin (A88-A91). Uses app/.env (the ems_app role on staging);
+    # app/report-worker.env, where present, overrides the database login with
+    # the least-privilege ems_report_worker role (migration 337), which the
+    # worker requires on production (A92).
     profiles: ["reports"]
     image: ${APP_IMAGE:-ems-platform-prod-app:local}
     build:
@@ -289,7 +290,10 @@ services:
     command: ["python", "-m", "src.report_worker_main"]
 
     env_file:
-      - ./app/.env
+      - path: ./app/.env
+        required: true
+      - path: ./app/report-worker.env
+        required: false
 
     environment:
       MPLCONFIGDIR: /tmp/matplotlib

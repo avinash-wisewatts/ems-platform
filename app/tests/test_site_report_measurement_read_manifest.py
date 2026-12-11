@@ -1,4 +1,4 @@
-"""Migration 336 (Create report measurement read): registered last and once, in
+"""Migration 336 (Create report measurement read): registered once, after 328-330, in
 every environment, and its function text is migration 312's, verbatim."""
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ def test_manifest_and_scope() -> None:
     rows = list(csv.DictReader((REPO / "postgres" / "restructure_manifest.csv").read_text(encoding="utf-8").splitlines()))
     files = [r["source_file"] for r in rows if r["target_category"] == "migration"]
     assert files.count(M336.name) == 1
-    assert files.index(M336.name) == files.index("335_alert_whatsapp_synthetic_test.sql") + 1
+    # After everything it depends on (the reports schema, 328-330).
+    assert files.index(M336.name) > files.index("330_site_report_retrospective_baseline_and_portal_generation.sql")
     scope = (REPO / "postgres" / "migration_environment_scope.csv").read_text(encoding="utf-8")
     assert "336_" not in scope   # every environment
