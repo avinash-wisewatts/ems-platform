@@ -134,4 +134,3 @@ Protected jobs and backfills are never touched.
 | Alert, report, portal, analytics and role suites on that database | 982 passed, 16 failed: 15 need the role `ems_customer_api`, absent on production by design; 1 test expected migration 335 in the manifest (corrected) |
 | Old application (`8abd023`) on the upgraded database | 850 passed, 5 failed: the same 5 fail without any database (test order) |
 | Web: type check, lint, build, 966 tests | passed |
-@@STG@@
