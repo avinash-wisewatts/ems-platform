@@ -225,6 +225,10 @@ the database CHECK is the backstop.
   configured.
 - **Panel contents:**
   - an "Enable WhatsApp notifications" checkbox, off by default;
+    - while no number is saved and none can be added (opt-in wording not
+      approved or awaiting Legal review, or legal business name missing), the
+      checkbox is disabled and the reason is shown under it (2026-12-11).
+      Switching off, and switching kept numbers back on, stay available;
   - the recipient list, hidden while unchecked;
   - "+ Add phone number": country-code input plus number, with errors shown
     next to the field;
