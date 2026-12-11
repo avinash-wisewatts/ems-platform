@@ -191,6 +191,41 @@ describe("AlertWhatsAppPanel (WhatsApp Phase 1)", () => {
     expect(screen.queryByTestId("whatsapp-add")).toBeNull();
   });
 
+  it.each([
+    ["legal_review_pending", "awaiting Legal review"],
+    ["business_name_missing", "legal business name is not recorded"],
+  ])("does not offer switching on when no number can be added, and says why (%s)", async (reason, text) => {
+    api(config({ consent_statement: null, consent_unavailable_reason: reason }));
+    const checkbox = await panel();
+    expect(checkbox).toBeDisabled();
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toHaveAccessibleDescription(expect.stringContaining(text));
+    expect(screen.getByTestId("whatsapp-no-wording").textContent).toContain(text);
+    expect(screen.getByTestId("whatsapp-save")).toBeDisabled();
+  });
+
+  it("still switches kept numbers on and off while the wording is unavailable", async () => {
+    const calls = api(config({ revision: 1, recipients: [recipient(R1, P0)], consent_statement: null, consent_unavailable_reason: "legal_review_pending" }));
+    const checkbox = await panel();
+    expect(checkbox).toBeEnabled();
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByTestId("whatsapp-save"));
+    await waitFor(() => expect(puts(calls)).toHaveLength(1));
+    expect((puts(calls)[0]!.body as PutBody).enabled).toBe(true);
+    await screen.findByText("WhatsApp settings saved.");
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeEnabled();
+  });
+
+  it("shows a refused save above the Save button, where it is in view", async () => {
+    api(config());
+    fireEvent.click(await panel());
+    fireEvent.click(screen.getByTestId("whatsapp-save"));
+    const error = await screen.findByTestId("whatsapp-error");
+    expect(error.compareDocumentPosition(screen.getByTestId("whatsapp-save"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("shows the wording naming the customer business next to a new number", async () => {
     api(config({ enabled: true, revision: 1 }));
     await panel();

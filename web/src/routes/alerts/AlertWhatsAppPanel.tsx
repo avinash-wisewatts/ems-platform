@@ -16,6 +16,9 @@
  *   and business name shown. While no wording is approved, or the customer's
  *   legal name is not recorded, or the wording awaits Legal review, new
  *   numbers cannot be added at all.
+ *   Then, with no number saved either, WhatsApp can't be switched on: the
+ *   checkbox is disabled and the panel says why, rather than letting it be
+ *   ticked and refusing the save.
  * - Switching WhatsApp off keeps the numbers (R7); removing a number deletes
  *   it when saved.
  */
@@ -107,6 +110,8 @@ export function AlertWhatsAppPanel({ ruleId }: { ruleId: string }) {
 
   const statement = config?.consent_statement ?? null;
   const max = config?.max_recipients ?? 10;
+  // Switching on needs a number, and a new number needs the wording. Switching off is never blocked.
+  const cannotEnable = !statement && rows.length === 0 && !enabled;
 
   const dirty = useMemo(() => {
     if (!config) return false;
@@ -221,6 +226,16 @@ export function AlertWhatsAppPanel({ ruleId }: { ruleId: string }) {
     }
   }
 
+  const noWording = (
+    <p id="whatsapp-no-wording" className="alerts-muted alerts-form__hint" data-testid="whatsapp-no-wording">
+      {config?.consent_unavailable_reason === "legal_review_pending"
+        ? "New numbers can't be added yet: the opt-in confirmation wording is awaiting Legal review."
+        : config?.consent_unavailable_reason === "business_name_missing"
+          ? "New numbers can't be added yet: this customer's legal business name is not recorded. Ask WiseWatts Support to add it."
+          : "New numbers can't be added yet: the opt-in confirmation wording has not been approved."}
+    </p>
+  );
+
   return (
     <fieldset className="alerts-fieldset alerts-whatsapp" data-testid="whatsapp-panel" onKeyDown={stopSubmit}>
       <legend>WhatsApp notifications</legend>
@@ -246,6 +261,8 @@ export function AlertWhatsAppPanel({ ruleId }: { ruleId: string }) {
             <input
               type="checkbox"
               checked={enabled}
+              disabled={cannotEnable}
+              aria-describedby={cannotEnable ? "whatsapp-no-wording" : undefined}
               onChange={(e) => {
                 touch();
                 setEnabled(e.target.checked);
@@ -254,6 +271,7 @@ export function AlertWhatsAppPanel({ ruleId }: { ruleId: string }) {
             />
             Enable WhatsApp notifications for this alert
           </label>
+          {cannotEnable ? noWording : null}
           {!enabled && rows.length > 0 ? (
             <p className="alerts-muted alerts-form__hint" data-testid="whatsapp-kept-note">
               {rows.length === 1 ? "1 number is" : `${rows.length} numbers are`} kept while WhatsApp is off.
@@ -329,13 +347,7 @@ export function AlertWhatsAppPanel({ ruleId }: { ruleId: string }) {
               </ul>
 
               {!statement ? (
-                <p className="alerts-muted alerts-form__hint" data-testid="whatsapp-no-wording">
-                  {config?.consent_unavailable_reason === "legal_review_pending"
-                    ? "New numbers can't be added yet: the opt-in confirmation wording is awaiting Legal review."
-                    : config?.consent_unavailable_reason === "business_name_missing"
-                      ? "New numbers can't be added yet: this customer's legal business name is not recorded. Ask WiseWatts Support to add it."
-                      : "New numbers can't be added yet: the opt-in confirmation wording has not been approved."}
-                </p>
+                noWording
               ) : rows.length >= max ? (
                 <p className="alerts-muted alerts-form__hint" data-testid="whatsapp-limit">
                   This alert has the maximum of {max} WhatsApp numbers.
@@ -380,6 +392,16 @@ export function AlertWhatsAppPanel({ ruleId }: { ruleId: string }) {
             </div>
           ) : null}
 
+          {error ? (
+            <p className="alerts-error" role="alert" data-testid="whatsapp-error">
+              {error}{" "}
+              {stale ? (
+                <button type="button" className="alerts-link" onClick={reload} data-testid="whatsapp-reload">
+                  Reload
+                </button>
+              ) : null}
+            </p>
+          ) : null}
           <div className="alerts-whatsapp__footer">
             <span className="alerts-muted" data-testid="whatsapp-status">
               {dirty ? "Unsaved WhatsApp changes" : saved ? "WhatsApp settings saved." : ""}
@@ -394,16 +416,6 @@ export function AlertWhatsAppPanel({ ruleId }: { ruleId: string }) {
               Save WhatsApp settings
             </button>
           </div>
-          {error ? (
-            <p className="alerts-error" role="alert" data-testid="whatsapp-error">
-              {error}{" "}
-              {stale ? (
-                <button type="button" className="alerts-link" onClick={reload} data-testid="whatsapp-reload">
-                  Reload
-                </button>
-              ) : null}
-            </p>
-          ) : null}
         </>
       )}
     </fieldset>
