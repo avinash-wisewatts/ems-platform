@@ -90,7 +90,8 @@ Every step other than the read-only ones needs its own approval.
    copy** with `DEPLOY_ENVIRONMENT=production` and run
    `verify_environment_scope.sh`.
 4. Precheck (read-only): `8abd023`, ledger 186 / head 319, alert counts, lock
-   waiters, long transactions, job failures, disk, memory.
+   waiters, long transactions, job failures, disk, memory, Docker Compose >= 2.24
+   (`compose.yaml` uses an optional `env_file`).
 5. `gh workflow run deploy-production.yml --ref staging` with `release_git_sha`
    = `confirm_release_git_sha` = the recorded SHA, the promotion mode above and
    `expected_migrations` above.
@@ -134,3 +135,5 @@ Protected jobs and backfills are never touched.
 | Alert, report, portal, analytics and role suites on that database | 982 passed, 16 failed: 15 need the role `ems_customer_api`, absent on production by design; 1 test expected migration 335 in the manifest (corrected) |
 | Old application (`8abd023`) on the upgraded database | 850 passed, 5 failed: the same 5 fail without any database (test order) |
 | Web: type check, lint, build, 966 tests | passed |
+| Staging upgrade rehearsal: database at `cfbe128` (207 / 335, WhatsApp schema present), then this tree | exactly 336 and 337 applied; alert rules end to end 0 failed; alert, report and role suites 260 passed |
+| CI on PR #202 | all checks passed |
