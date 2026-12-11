@@ -6,8 +6,6 @@ ENV PYTHONPATH=/workspace/app
 # The Reports export is off by default (staging-only); the suite tests it on.
 # test_reports_feature_flag.py imports the app with it off in a subprocess.
 ENV EMS_REPORTS_ENABLED=true
-# Likewise WhatsApp (staging-only): test_whatsapp_feature_flag.py covers off.
-ENV EMS_WHATSAPP_ENABLED=true
 
 WORKDIR /workspace
 
@@ -57,23 +55,6 @@ COPY postgres/maintenance/306_demand_reconcile_wide_cadence_rollback.sql /worksp
 # Migration 311 rollback script, run first by the 303 rollback tests and by
 # app/tests/test_recovery_lookup_event_time_bound.py.
 COPY postgres/maintenance/311_recovery_lookup_event_time_bound_rollback.sql /workspace/postgres/maintenance/311_recovery_lookup_event_time_bound_rollback.sql
-# Rollback of migration 331 (WhatsApp Phase 1), applied in a rolled-back
-# transaction by app/tests/test_alert_whatsapp_config_db.py.
-COPY postgres/maintenance/331_alert_whatsapp_configuration_rollback.sql /workspace/postgres/maintenance/331_alert_whatsapp_configuration_rollback.sql
-# Rollback of migration 332 (opt-in wording WA-OPTIN-1), run first by the 331
-# rollback test and by app/tests/test_alert_whatsapp_consent_wording_db.py.
-COPY postgres/maintenance/332_alert_whatsapp_consent_wording_rollback.sql /workspace/postgres/maintenance/332_alert_whatsapp_consent_wording_rollback.sql
-# Rollback of migration 333 (WhatsApp delivery), run first by the 332 / 331
-# rollback tests and by app/tests/test_alert_whatsapp_delivery_db.py.
-COPY postgres/maintenance/333_alert_whatsapp_delivery_rollback.sql /workspace/postgres/maintenance/333_alert_whatsapp_delivery_rollback.sql
-# Rollback of migration 334 (WhatsApp internal test enrolment), run before the
-# 333 rollback by the 333 / 332 / 331 rollback tests and by
-# app/tests/test_alert_whatsapp_internal_test_db.py.
-COPY postgres/maintenance/334_alert_whatsapp_internal_test_enrolment_rollback.sql /workspace/postgres/maintenance/334_alert_whatsapp_internal_test_enrolment_rollback.sql
-# Rollback of migration 335 (WhatsApp synthetic delivery test), run before the
-# 334 rollback by the 334 / 333 / 332 / 331 rollback tests and by
-# app/tests/test_alert_whatsapp_synthetic_test_db.py.
-COPY postgres/maintenance/335_alert_whatsapp_synthetic_test_rollback.sql /workspace/postgres/maintenance/335_alert_whatsapp_synthetic_test_rollback.sql
 COPY scripts/test /workspace/scripts/test
 # Phase 4 routing generator: spec, template, generator, and committed artifact
 # consumed by app/tests/test_routing_generator_contract.py.

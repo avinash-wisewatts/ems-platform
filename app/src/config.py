@@ -56,17 +56,6 @@ class CoreSettings(BaseSettings):
         alias="EMS_REPORTS_ENABLED",
     )
 
-    # WhatsApp alert delivery (ADR-026): off unless the environment sets it.
-    # Its database objects (migrations 331-335) are staging-only
-    # (postgres/migration_environment_scope.csv), so with the flag off no
-    # WhatsApp route is mounted and the alert rules API never calls a WhatsApp
-    # function: alert rules work without the WhatsApp schema. It sends nothing
-    # by itself (see EMS_WHATSAPP_SENDING_ENABLED, whatsapp_config.py).
-    whatsapp_enabled: bool = Field(
-        default=False,
-        alias="EMS_WHATSAPP_ENABLED",
-    )
-
     # Reports tab export (report_export_service.py / report_export_worker.py).
     # An export covers at most max_assets selected assets of a site and is
     # sized as buckets x columns over them: up to immediate_max_cells it
