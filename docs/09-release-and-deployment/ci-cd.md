@@ -137,6 +137,9 @@ recovery; production was recovered by a reviewed session script on
   disabled and deleted normally without that schema. Staging sets it to
   `true` in `app/.env` and `app/customer-api.env`; production never sets it.
   It does not send anything (see `EMS_WHATSAPP_SENDING_ENABLED`).
+- **Create report.** `EMS_SITE_REPORTS_ENABLED` enables Create report
+  (ADR-025) without the Reports export; unset, it follows
+  `EMS_REPORTS_ENABLED`.
 - **Application.** `EMS_REPORTS_ENABLED` (default **false**) gates the
   Reports export routes and its worker. Production never sets it; staging's
   `app/.env` sets it to `true`.

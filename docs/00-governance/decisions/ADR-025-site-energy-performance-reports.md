@@ -133,6 +133,22 @@ Product Owner, planning package revision 4.2, decisions A112–A117; migration
 Rollback: `postgres/maintenance/330_site_report_retrospective_baseline_rollback.sql`,
 run before the 328/329 rollback.
 
+## Amendment 2 (PROPOSED 2026-12-11, not approved): production deployment
+
+Takes effect only when the Product Owner approves it; until then A106 stands
+and the release branch must not be merged.
+
+1. **Supersedes A106** for the schema (migrations 328–330, 336, 337) and the
+   application image. Activation on production (flag, worker credentials, site
+   enrolment, automation account A93) stays a separate approval.
+2. **Implements A92.** Migration 337 creates `ems_report_worker`: NOLOGIN until
+   an operator sets a password, EXECUTE on 15 named functions, no table access.
+   Where the Reports export is off (production) the worker idles unless it
+   connects as that role.
+3. **Keeps the Reports export off production.** Migration 336 supplies the one
+   function Create report shares with it; `EMS_SITE_REPORTS_ENABLED` enables
+   Create report alone.
+
 ## DDS change-control note
 
 No new DDS core concept is introduced. Report records, versions, files and
