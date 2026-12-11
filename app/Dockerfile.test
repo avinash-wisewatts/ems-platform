@@ -6,6 +6,8 @@ ENV PYTHONPATH=/workspace/app
 # The Reports export is off by default (staging-only); the suite tests it on.
 # test_reports_feature_flag.py imports the app with it off in a subprocess.
 ENV EMS_REPORTS_ENABLED=true
+# Likewise WhatsApp (staging-only): test_whatsapp_feature_flag.py covers off.
+ENV EMS_WHATSAPP_ENABLED=true
 
 WORKDIR /workspace
 

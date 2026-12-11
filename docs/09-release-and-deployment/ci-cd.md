@@ -129,6 +129,14 @@ recovery; production was recovered by a reviewed session script on
   no object of a scoped-out migration exists
   (`postgres/migration_environment_scope_objects.csv`) and the running admin
   portal exposes no Reports export route.
+- **WhatsApp.** `EMS_WHATSAPP_ENABLED` (default **false**) gates every
+  WhatsApp route (rule settings, delivery history, the customer API's receipt
+  webhook) and the WhatsApp summary in alert-rule responses. Migrations
+  331–335 are staging-only, so without the flag the alert rules API never
+  calls a WhatsApp function: rules are listed, created, edited, enabled,
+  disabled and deleted normally without that schema. Staging sets it to
+  `true` in `app/.env` and `app/customer-api.env`; production never sets it.
+  It does not send anything (see `EMS_WHATSAPP_SENDING_ENABLED`).
 - **Application.** `EMS_REPORTS_ENABLED` (default **false**) gates the
   Reports export routes and its worker. Production never sets it; staging's
   `app/.env` sets it to `true`.

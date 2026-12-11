@@ -31,6 +31,10 @@ violations: 422 / 409 with the flat {"error", "detail"} envelope. Nothing is
 ever sent by email or WhatsApp; staff acknowledgements are shown as
 "WiseWatts Support".
 
+WhatsApp exists only where EMS_WHATSAPP_ENABLED is on (staging): its routes
+are a separate router (whatsapp_router), and with the flag off no WhatsApp
+database function is called and every rule's whatsapp summary is null.
+
 WhatsApp (Phase 1, migration 331): configuration only -- per-rule on/off and
 1-10 recipient numbers with per-number opt-in confirmation, stored apart from
 the rule, so saving it never ends an Active alert. messages_active is always
@@ -91,9 +95,12 @@ from src.analytics_trends_service import fetch_analytics_site
 from src.auth.authorization import PortalPermission, has_permission
 from src.auth.customer_session import same_origin
 from src.auth.models import AuthenticatedPortalUser
+from src.config import get_core_settings
 from src.routers.analytics_api import _not_found, _require_portal_user
 
 router = APIRouter(prefix="/api/v1", tags=["alerts"])
+# Mounted only where EMS_WHATSAPP_ENABLED is on (src.main, src.customer_main).
+whatsapp_router = APIRouter(prefix="/api/v1", tags=["alerts"])
 
 _READ_RESPONSES: dict[int | str, dict] = {
     401: {"description": "Authentication is required."},
@@ -273,8 +280,11 @@ async def get_site_rules(request: Request, site_id: UUID) -> AlertRulesResponse:
 
 async def _attach_whatsapp(user: AuthenticatedPortalUser, site_id: UUID, rules: list[AlertRule]) -> None:
     """Add the WhatsApp summary for alert.configure holders only (D16); every
-    other role keeps whatsapp = null, with no extra database call."""
+    other role keeps whatsapp = null, with no extra database call. With
+    WhatsApp off (no migrations 331-335) it is null for everyone."""
 
+    if not get_core_settings().whatsapp_enabled:
+        return
     if not rules or not has_permission(user, PortalPermission.ALERT_CONFIGURE):
         return
     summaries = await fetch_summaries(user.portal_user_id, site_id)
@@ -449,7 +459,7 @@ def _whatsapp_error(exc: WhatsAppConfigError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail=detail)
 
 
-@router.get(
+@whatsapp_router.get(
     "/alert-rules/{rule_id}/whatsapp",
     response_model=WhatsAppConfigOut,
     summary="A rule's WhatsApp settings and recipients (alert.configure only; messages are not sent yet)",
@@ -464,7 +474,7 @@ async def get_rule_whatsapp(request: Request, rule_id: UUID) -> WhatsAppConfigOu
         raise _whatsapp_error(exc)
 
 
-@router.put(
+@whatsapp_router.put(
     "/alert-rules/{rule_id}/whatsapp",
     response_model=WhatsAppConfigOut,
     summary="Replace a rule's WhatsApp settings -- never changes the rule or its alerts; sends nothing",
@@ -481,7 +491,7 @@ async def put_rule_whatsapp(request: Request, rule_id: UUID, body: WhatsAppConfi
         raise _whatsapp_error(exc)
 
 
-@router.get(
+@whatsapp_router.get(
     "/alert-rules/{rule_id}/whatsapp/deliveries",
     response_model=WhatsAppDeliveriesOut,
     summary="A rule's WhatsApp delivery history, newest first, with masked numbers (alert.configure only)",

@@ -37,6 +37,7 @@ from src.database import close_database_pool, database_connection, open_database
 from src.report_export_worker import ReportExportWorker
 from src.routers.analytics_api import router as analytics_api_router
 from src.routers.alerts_api import router as alerts_api_router
+from src.routers.alerts_api import whatsapp_router as alerts_whatsapp_router
 from src.routers.customer_auth import router as customer_auth_router
 from src.routers.report_exports import router as report_exports_router
 from src.routers.site_reports import router as site_reports_router
@@ -99,8 +100,12 @@ app.include_router(customer_auth_router)
 app.include_router(analytics_api_router)
 # Alerts (ADR-024): rule configuration, Active Alerts, history, acknowledgement.
 app.include_router(alerts_api_router)
-# WhatsApp delivery receipts (ADR-026 A5): signature-verified, 404 unless configured.
-app.include_router(whatsapp_webhook_router)
+# WhatsApp exists only where it is enabled (staging-only): the settings of a
+# rule, and the delivery receipts (ADR-026 A5: signature-verified, 404 unless
+# configured).
+if settings.whatsapp_enabled:
+    app.include_router(alerts_whatsapp_router)
+    app.include_router(whatsapp_webhook_router)
 # Reports export routes exist only where Reports is enabled (staging-only).
 if settings.reports_enabled:
     app.include_router(report_exports_router)
