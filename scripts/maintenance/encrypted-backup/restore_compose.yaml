@@ -1,0 +1,16 @@
+name: ems-restore-test
+services:
+  restoredb:
+    image: ${RIMG}
+    privileged: true
+    network_mode: none
+    entrypoint: ["sleep","infinity"]
+    shm_size: 1g
+    tmpfs: ["/keys:mode=700"]
+    environment: {PGDATA: /secure/pgdata}
+    volumes:
+      - "${BK_DIR}:/backup:ro"
+      - "${WDIR}:/w:ro"
+      - "/lib/modules:/lib/modules:ro"
+      - "cryptdisk:/disk"
+volumes: {cryptdisk: {}}

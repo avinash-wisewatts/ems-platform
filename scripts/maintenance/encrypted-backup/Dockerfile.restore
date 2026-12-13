@@ -1,0 +1,4 @@
+ARG BASE
+FROM ${BASE}
+USER root
+RUN apk add --no-cache bash cryptsetup e2fsprogs gnupg coreutils kmod util-linux
