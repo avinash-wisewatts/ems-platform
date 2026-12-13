@@ -5,7 +5,8 @@ DUMP=$1; KEY=$2; DB=$3; SIZE=$4; TSV=${5:?timescaledb version of the source, e.g
 modprobe dm_crypt
 truncate -s "$SIZE" /disk/v.img
 dd if=/dev/urandom of=/keys/luks bs=64 count=1 status=none     # key lives only in tmpfs
-LOOP=$(losetup -f --show /disk/v.img)
+# direct I/O: no second page cache for the backing file (memory pressure stalled attempt 2)
+LOOP=$(losetup -f --show --direct-io=on /disk/v.img)
 cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 "$LOOP" /keys/luks
 cryptsetup open --key-file /keys/luks "$LOOP" emsrestore
 mkfs.ext4 -q /dev/mapper/emsrestore; mkdir -p /secure; mount /dev/mapper/emsrestore /secure
@@ -17,8 +18,11 @@ shared_preload_libraries='timescaledb'
 timescaledb.max_background_workers=0
 timescaledb.telemetry_level=off
 listen_addresses=''
-shared_buffers=1500MB
-maintenance_work_mem=768MB
+shared_buffers=1GB
+maintenance_work_mem=256MB
+max_parallel_maintenance_workers=0
+checkpoint_timeout=30min
+autovacuum=off
 fsync=off
 synchronous_commit=off
 full_page_writes=off
@@ -36,12 +40,27 @@ psql -X -q -U ems_admin -d $DB -c "CREATE EXTENSION IF NOT EXISTS timescaledb VE
 cp "$DUMP" /secure/in.dump.gpg; sha256sum /secure/in.dump.gpg | cut -d' ' -f1 > /keys/cipher.sha
 echo "cipher sha256 $(cat /keys/cipher.sha)"
 DUMP=/secure/in.dump.gpg
+# Decrypt inside the encrypted volume and check the plaintext checksum before
+# restoring, then restore in parallel (a single-stream restore took >20 h here).
+date -u +"decrypt start %FT%TZ"
+gpg --batch --quiet --decrypt "$DUMP" > /secure/plain.dump
+sha256sum /secure/plain.dump | cut -d' ' -f1 > /keys/plain.sha; rm -f /secure/in.dump.gpg
+echo "plain sha256 $(cat /keys/plain.sha)"
+[ -z "${EXPECT_PLAIN:-}" ] || [ "$(cat /keys/plain.sha)" = "$EXPECT_PLAIN" ] || { echo "PLAIN SHA MISMATCH - not restoring"; rm -f /secure/plain.dump; exit 1; }
 date -u +"restore start %FT%TZ"
 set +e
-gpg --batch --quiet --decrypt "$DUMP" | tee >(sha256sum | cut -d' ' -f1 > /keys/plain.sha) | pg_restore -U ems_admin -d $DB 2> /secure/restore.err
-echo "pipe rc: ${PIPESTATUS[*]}"; set -e
+# TimescaleDB catalog tables have foreign keys between them, so their data must
+# load in dump order, one stream; everything else can load in parallel.
+P=/secure/plain.dump; R="pg_restore -U ems_admin -d $DB"
+pg_restore -l $P > /secure/all.list
+grep -E ' TABLE DATA (_timescaledb_[a-z]+|timescaledb_[a-z]+) ' /secure/all.list > /secure/cat.list || true
+grep -vE ' TABLE DATA (_timescaledb_[a-z]+|timescaledb_[a-z]+) ' /secure/all.list > /secure/rest.list
+echo "catalog data entries: $(grep -c . /secure/cat.list)"
+{ $R --section=pre-data $P && echo "pre-data rc 0" &&   $R --section=data -L /secure/cat.list $P && echo "catalog data rc 0" &&   $R -j "${JOBS:-4}" --section=data -L /secure/rest.list $P && echo "data rc 0" &&   $R -j "${JOBS:-4}" --section=post-data $P && echo "post-data rc 0"; } 2> /secure/restore.err
+echo "pg_restore rc: $?"; set -e
+rm -f /secure/plain.dump
 date -u +"restore end %FT%TZ"
 echo "restore errors: $(grep -c 'error:' /secure/restore.err || true)"; { grep 'error:' /secure/restore.err || true; } | cut -c1-220 | sort | uniq -c | head
 psql -X -At -q -U ems_admin -d $DB -c "SELECT timescaledb_post_restore()" -c "ANALYZE" >/dev/null; echo post_restore done
-echo "plain sha256 $(cat /keys/plain.sha)"; rm -rf /keys/g
+rm -rf /keys/g
 df -h /secure | tail -1

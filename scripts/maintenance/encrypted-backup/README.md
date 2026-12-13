@@ -35,10 +35,19 @@ nothing is trusted).
 
 `restore_compose.yaml` runs the production database image, privileged for
 dm-crypt, with **no network**. `restore_in_container.sh` creates a LUKS2
-volume whose random key exists only in a tmpfs, decrypts the dump into
-`pg_restore` (TimescaleDB `pre_restore` / `post_restore`, background jobs
-disabled), and checks the plaintext checksum. `verify_restore.sh` re-runs the
-manifest on the copy and diffs it. `teardown.sh` closes the volume, deletes
+volume (loop device with direct I/O, so the backing file is not cached twice)
+whose random key exists only in a tmpfs, decrypts the dump to a file inside
+that volume and refuses to restore unless the plaintext checksum equals
+`EXPECT_PLAIN`. It then restores in four steps (TimescaleDB `pre_restore` /
+`post_restore`, background jobs disabled): pre-data; TimescaleDB catalog and
+chunk data in dump order, one stream (catalog tables have foreign keys between
+them, and a parallel load rejected their rows); remaining data with
+`JOBS` (default 4) parallel jobs; post-data in parallel. A single-stream restore
+of the 33 GB production dump stalled for over 20 h on a 16 GB workstation; the
+four-step restore took 18 min. `verify_restore.sh` re-runs the
+manifest on the copy and diffs it. The manifest counts ordinary tables only
+when they are under 256 MB, so a table bloated on the source but compact after
+restore appears as an extra line in the copy; check any such line. `teardown.sh` closes the volume, deletes
 the image file and the key: the copy is then unrecoverable.
 
 The private key must never be on the production host.
