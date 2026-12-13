@@ -1,7 +1,7 @@
 # Production release: Alerts and Create report, without WhatsApp — plan and runbook
 
-Status: PREPARED 2026-12-11 — **not approved, not run. NOT READY: blockers
-below.** Supersedes the sequence in
+Status: **candidate on staging, production NOT authorised; NOT READY — restore
+test outstanding** (record 2026-12-13 below). Supersedes the sequence in
 [production-release-alerts-adr-024.md](production-release-alerts-adr-024.md).
 
 ## Scope
@@ -137,3 +137,20 @@ Protected jobs and backfills are never touched.
 | Web: type check, lint, build, 966 tests | passed |
 | Staging upgrade rehearsal: database at `cfbe128` (207 / 335, WhatsApp schema present), then this tree | exactly 336 and 337 applied; alert rules end to end 0 failed; alert, report and role suites 260 passed |
 | CI on PR #202 | all checks passed |
+
+## Record, 2026-12-11 to 2026-12-13
+
+| Step | Result |
+|---|---|
+| PR #202 | squash-merged `4bbe69a88fd519cc50cca0889e69bbb016bf1fe7` (tree = reviewed `82246cb`); CI 14/14 |
+| Staging deploy | run 48818545810 success; 336 and 337 APPLIED; ledger 209 / head 337; app `sha256:0fa598800216cd9428bb0191e44fb793ea54bd67897de57fdf8bb27d3d162c98`, web `sha256:eb4f31d375442d4453c88d7a5bfdbfe844a5cef0abfd7f5be1cb9d96b4ca8e51` |
+| **Production candidate** | `4bbe69a` (promote with `staging-milestone`), app digest above, `expected_migrations=320,321,322,323,324,325,326,327,328,329,330,336,337` |
+| Staging: alert rules | as test Site Admin (uid 18), rolled-back transaction: list, create, get, edit (version 2), disable, enable, delete pass; viewer / operator create and operator delete `forbidden`; other tenant `not_found` / empty; nothing left behind |
+| Staging: reports | real request as uid 18: week 15 Nov published by the worker in 64 s (10 pages, 1,329,715 bytes); week 29 Nov `insufficient_data`, no PDF; viewer request refused; viewer, operator and staff can download; the only non-Radisson user (inactive) gets nothing |
+| Staging: `ems_report_worker` | NOLOGIN, no attributes or memberships; EXECUTE on the 15 functions (16 signatures: one overload); no table privilege; table read, alert function and report request refused. Also inherits PUBLIC EXECUTE on 36 pre-existing functions like every role: 34 SECURITY INVOKER (useless without table rights); `telemetry.resolve_primary_asset_id` and `admin.list_accessible_asset_device_relationships` are SECURITY DEFINER reads open to PUBLIC — pre-existing finding, unchanged |
+| Staging: WhatsApp absent | no routes, no sender, no WhatsApp code except the stored "Coming Soon" preference |
+| WhatsApp restore | PR #203 squash-merged `2910dec`; run 48934265635 success; no migration applied; routes back; sending switch off; WA-OPTIN-1 and both test wordings `PENDING`; sender not started; edge file equals host file |
+| Production preflight (read-only, 2026-12-11 15:53 and 2026-12-12 05:52 UTC) | `8abd023` @ `sha256:aea25940…`; ledger 186 / head 319; nothing out of scope; 0 legacy alerts, no alert job (320 deletes nothing); 90 scheduled jobs, 0 failing; 0 lock waits, long transactions, invalid indexes; DB 33 GB; disk 45 GB free; RAM 1.9 GB; Docker 29.9.3 / Compose 5.7.0; TimescaleDB 2.28.2 / PG 16.15; `/health` 200 |
+| Backup | `scripts/maintenance/encrypted-backup/encrypted_backup.sh`, 05:52–06:48 UTC 2026-12-12 (lock-free window); `ems_20261212T055242Z.dump.gpg` 6,604,272,765 bytes; ciphertext sha256 `1a43c00d7f31f8459a9f0514cc79859aa01de34fca5fb328310feaefe0a44f44`; plaintext sha256 `a154d25d0b52cd719fb595775df3a79a5b9077a20666d35792c0c0ae22df8431`; GPG recipient `D3868811D0B0088145A2371C88A5524805BA394E` (RSA-4096, AES-256); roles without passwords in `ems_20261212T055242Z.globals.sql.gpg`; 130-line manifest; ingestion lag <= 9 s, no job failure |
+| Copies | production `/opt/ems-platform/postgres/backups/encrypted-20261212/` (700/600; host cannot decrypt); workstation `C:\Users\avina\ems-secure-backup\2026-12-12` (BitLocker on; ACL owner + SYSTEM; checksums OK) |
+| Restore test | test-database rehearsal: pass (0 errors, plaintext checksum, 151/151 manifest lines). **Production dump: not completed.** Attempt 1 failed safely (bind-mount read error caught by gpg's tag check; TimescaleDB 2.29.2 picked instead of 2.28.2) — both fixed. Attempt 2 (ciphertext checksum inside the volume matched) restored 12 GB, then stalled on this workstation (one COPY 20 h 51 min; one checkpoint 20 h; Docker VM I/O stalls; Windows RAM low). Stopped and destroyed 2026-12-13 04:35 UTC (LUKS closed, key and image deleted) |
