@@ -21,9 +21,10 @@ sibling project folders over time.
 - Production is never a local development target. This machine only ever
   reads or diagnoses staging or production over an authorized, explicit
   channel.
-- Staging/production deployment remains governed exclusively by the
-  existing Git/CI/CD approval process (`deploy-staging.yml`,
-  `deploy-production.yml`) — never a local, ad hoc action.
+- Staging deployment remains governed exclusively by the existing
+  Git/CI/CD approval process (`deploy-staging.yml`, `rollback.yml`) —
+  never a local, ad hoc action. Production was retired on 2026-12-14
+  and `deploy-production.yml` removed.
 - Do not duplicate project source or documentation into sibling folders.
   If a file needs to exist in two places, that is a sign it belongs on a
   branch instead.

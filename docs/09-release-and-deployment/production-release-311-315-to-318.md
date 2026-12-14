@@ -1,5 +1,13 @@
 # Production release: migrations 311 and 315–319 — checklist
 
+> **Production retired (recorded 2026-12-14).** The production EC2 host was
+> terminated and its EBS volume, security group and key pair removed. The GitHub
+> `production` environment, the `PRODUCTION_*` secrets and the
+> `PRODUCTION_APPROVED_OPERATORS` variable were deleted, and
+> `.github/workflows/deploy-production.yml` was removed; `rollback.yml` now
+> targets staging only. Production content in this document is kept as a
+> historical record and is no longer an operable procedure.
+
 (File name kept for links. 319 — the Administration App's read-only audit-history function, ADR-023 Amendment 3 — joined the release on 2026-11-04.)
 
 Status: PREPARED 2026-11-04, **not approved, not run, BLOCKED** (see below).

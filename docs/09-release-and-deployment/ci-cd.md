@@ -1,6 +1,14 @@
 # CI/CD Pipeline
 
-Status: CURRENT · Last reviewed: 2026-10-08
+> **Production retired (recorded 2026-12-14).** The production EC2 host was
+> terminated and its EBS volume, security group and key pair removed. The GitHub
+> `production` environment, the `PRODUCTION_*` secrets and the
+> `PRODUCTION_APPROVED_OPERATORS` variable were deleted, and
+> `.github/workflows/deploy-production.yml` was removed; `rollback.yml` now
+> targets staging only. Production content in this document is kept as a
+> historical record and is no longer an operable procedure.
+
+Status: CURRENT · Last reviewed: 2026-12-14 (production retired)
 Verification basis: Repository, Staging, Audit evidence, Production (2026-08-30: `deploy-production.yml` run `33304784449`)
 
 This summarizes and cross-checks `docs/operations/CICD_PIPELINE.md` (kept
@@ -17,9 +25,10 @@ BUILD ONCE -> TEST -> PROMOTE THE SAME ARTIFACT
 One application image is built per commit pushed to `staging`
 (`.github/workflows/deploy-staging.yml`), tagged immutably with its Git
 commit SHA (`ghcr.io/<owner>/<repo>-app:<sha>`), pushed to GHCR, deployed to
-staging, verified, and only deployed to production on a separate, manual
-`workflow_dispatch` of `deploy-production.yml`, using the *exact same image
-tag*. Production never rebuilds from source.
+staging, and verified there. Until December 2026 the same image tag was
+then promoted to production by a manual `workflow_dispatch` of
+`deploy-production.yml`; production has since been retired and that
+workflow removed. Staging is now the only deployment target.
 
 ## Pipeline shape
 
@@ -27,8 +36,8 @@ tag*. Production never rebuilds from source.
 |---|---|---|
 | `.github/workflows/ci.yml` | `pull_request`, `push` (any branch), `workflow_call` | Config validation, Docker build validation, pytest suite, database/migration integration suite. Never deploys. |
 | `.github/workflows/deploy-staging.yml` | `push` to `staging` | Calls `ci.yml`, builds+pushes the immutable image, deploys via SSH, runs post-deploy verification. |
-| `.github/workflows/deploy-production.yml` | `workflow_dispatch` only, inputs `release_git_sha` + `confirm_release_git_sha` (double entry) + `promotion_mode` (`staging-head` default, or `staging-milestone`) + `expected_migrations` (see [Environment-scoped migrations](#environment-scoped-migrations)) | Deploys the image built for `release_git_sha` (derived from the SHA, digest-pinned; there is no independent image input) after it was proven on staging. Never auto-triggered. First run: 2026-08-29 (`33239331538`); most recent documented run: 2026-08-30 (`33304784449`, migrations 216–222). See [Promotion modes](#promotion-modes). |
-| `.github/workflows/rollback.yml` | `workflow_dispatch` only, inputs include `expected_migrations` (default `none`) | Redeploys a previously-built image tag to `staging` or `production` via the identical deploy path, after the same pending-migration precheck. |
+| ~~`.github/workflows/deploy-production.yml`~~ **removed 2026-12-14 (production retired)** | was `workflow_dispatch` only, inputs `release_git_sha` + `confirm_release_git_sha` (double entry) + `promotion_mode` (`staging-head` default, or `staging-milestone`) + `expected_migrations` (see [Environment-scoped migrations](#environment-scoped-migrations)) | Deploys the image built for `release_git_sha` (derived from the SHA, digest-pinned; there is no independent image input) after it was proven on staging. Never auto-triggered. First run: 2026-08-29 (`33239331538`); most recent documented run: 2026-08-30 (`33304784449`, migrations 216–222). See [Promotion modes](#promotion-modes). |
+| `.github/workflows/rollback.yml` | `workflow_dispatch` only, inputs include `expected_migrations` (default `none`) | Redeploys a previously-built image tag to `staging` (the only target since production was retired) via the identical deploy path, after the same pending-migration precheck. |
 | `.github/workflows/deploy-web.yml` *(merged PR #156; used on staging 2026-10-26)* | `workflow_dispatch` only, inputs `target_environment` (`staging` only) + `web_git_sha` | Web-only deploy **and** rollback of the `ems-web` container: checks the SHA is in `staging`'s history, resolves the `-web:<sha>` digest, runs `scripts/release/deploy_web.sh` (recreates only `ems-web`; no checkout, no migrations). Production is not a target (D6). |
 
 `scripts/release/deploy_customer_api.sh` (ADR-023, merged PR #157) is the
@@ -47,6 +56,8 @@ Caddy image.
 See [../08-verification/test-strategy.md](../08-verification/test-strategy.md).
 
 ## Promotion modes
+
+*Historical: applied to the removed `deploy-production.yml`.*
 
 `deploy-production.yml` always enforces, in every mode: the
 `PRODUCTION_APPROVED_OPERATORS` allowlist, double-entry SHA confirmation, a
@@ -86,7 +97,7 @@ Known limit: if `rollback.yml` has since moved production to an older commit,
 the forward-only check compares against the last promotion, which is stricter
 than necessary, never looser.
 
-Tests: `scripts/test/assert_deploy_production_promotion_gate.sh` (live
+Tests (removed with the workflow on 2026-12-14): `scripts/test/assert_deploy_production_promotion_gate.sh` (live
 against the real repository, Actions history and compare API; Tests 4c/4d
 and 19–23 cover the milestone mode). Not run by `ci.yml`; run it locally
 when changing the workflow, together with `actionlint`.
@@ -145,6 +156,8 @@ recovery; production was recovered by a reviewed session script on
   `app/.env` sets it to `true`.
 
 ## Production authorization model
+
+*Historical: the `production` GitHub Environment was deleted 2026-12-14.*
 
 The `production` GitHub Environment exists as a secrets/variables namespace
 only, **not** a required-reviewer approval gate (required reviewers on a

@@ -1,5 +1,13 @@
 # Release Validation
 
+> **Production retired (recorded 2026-12-14).** The production EC2 host was
+> terminated and its EBS volume, security group and key pair removed. The GitHub
+> `production` environment, the `PRODUCTION_*` secrets and the
+> `PRODUCTION_APPROVED_OPERATORS` variable were deleted, and
+> `.github/workflows/deploy-production.yml` was removed; `rollback.yml` now
+> targets staging only. Production content in this document is kept as a
+> historical record and is no longer an operable procedure.
+
 Status: CURRENT · Last reviewed: 2026-08-30 · Owner: Engineering
 Full process detail: [../09-release-and-deployment/ci-cd.md](../09-release-and-deployment/ci-cd.md)
 
@@ -13,6 +21,8 @@ done, then passes) and the advisory-tier `scripts/verify/verify_pipeline.sh`/
 `verify_jobs.sh`.
 
 ## Post-deploy verification (production)
+
+*Historical: production and `deploy-production.yml` are retired.*
 
 `deploy-production.yml`'s downstream `verify-production` job runs the
 equivalent REQUIRED gates before a promotion is considered complete. Recent
