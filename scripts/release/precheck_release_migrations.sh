@@ -2,8 +2,9 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# Host-side pending-migration precheck, run by deploy-production.yml and
-# rollback.yml BEFORE scripts/release/deploy_release.sh.
+# Host-side pending-migration precheck, run by rollback.yml BEFORE
+# scripts/release/deploy_release.sh (deploy-production.yml also ran it until
+# the production environment was retired in December 2026).
 #
 # The workflows run the copy of this script (and of check_pending_migrations.sh)
 # from origin/staging, not from the host checkout or the target commit: the

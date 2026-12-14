@@ -1,5 +1,13 @@
 # Production Release Plan: Migrations 266 → 301
 
+> **Production retired (recorded 2026-12-14).** The production EC2 host was
+> terminated and its EBS volume, security group and key pair removed. The GitHub
+> `production` environment, the `PRODUCTION_*` secrets and the
+> `PRODUCTION_APPROVED_OPERATORS` variable were deleted, and
+> `.github/workflows/deploy-production.yml` was removed; `rollback.yml` now
+> targets staging only. Production content in this document is kept as a
+> historical record and is no longer an operable procedure.
+
 Status: **Release A deployed 2026-10-17 and accepted 2026-10-18** (section 6, "Release A acceptance"; 48-hour window closed 2026-10-19); **Release B1 (268, 269) deployed and accepted 2026-10-19** (section 2, "B1 execution record"); **Release B2 (14 migrations, 263–286) deployed 2026-10-20, D3 PASS** (section 2, "B2 execution record"); C1, C2′ and D PROPOSED; D1 / D4a / D4b / D8 / D9 decided 2026-10-17 (D8 condition confirmed), D3 decided 2026-10-19 for B1 and 2026-10-20 for B2, others open · Prepared: 2026-10-14 · Updated: 2026-10-20 · Owner: Engineering
 Only Releases A and B1 have been executed. Every other dispatch, precheck and operator
 step below needs its own explicit approval

@@ -102,7 +102,8 @@ echo
 echo "============================================================"
 echo "REQUIRED: Staging-only Objects Absent"
 echo "============================================================"
-# Production only (DEPLOY_ENVIRONMENT, set by deploy-production.yml): no
+# Production only (DEPLOY_ENVIRONMENT=production; that environment and
+# deploy-production.yml were retired in December 2026): no
 # ledger row or object of a staging-only migration (309 / 310 / 312 / 313), and no
 # Reports export route. Passes without checking on any other environment.
 if ! "${VERIFY_DIR}/verify_environment_scope.sh"; then

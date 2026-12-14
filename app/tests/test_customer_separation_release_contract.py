@@ -152,8 +152,8 @@ def test_deploy_customer_api_only_ever_recreates_customer_api() -> None:
     assert b"\r\n" not in DEPLOY.read_bytes()
 
 
-def test_production_workflows_deploy_none_of_it() -> None:
-    for name in ("deploy-production.yml", "rollback.yml"):
+def test_rollback_workflow_deploys_none_of_it() -> None:
+    for name in ("rollback.yml",):
         text = (WORKFLOWS / name).read_text(encoding="utf-8")
         for forbidden in ("customer-api", "customer_api", "deploy_customer_api", "--profile", "Caddyfile"):
             assert forbidden not in text, (name, forbidden)

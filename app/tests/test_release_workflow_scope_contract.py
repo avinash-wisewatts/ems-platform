@@ -1,27 +1,25 @@
 """Release workflows wire the migration environment scope safeguards.
 
-- deploy-production.yml and rollback.yml require expected_migrations and run
-  the pending-migration precheck (origin/staging's copy) BEFORE
-  deploy_release.sh, so a refused precheck changes nothing.
-- The production post-deploy verification runs with DEPLOY_ENVIRONMENT, which
-  enables the REQUIRED "Staging-only Objects Absent" gate.
-- deploy-production.yml never deploys the Web bundle (the Reports UI).
+- rollback.yml requires expected_migrations and runs the pending-migration
+  precheck (origin/staging's copy) BEFORE deploy_release.sh, so a refused
+  precheck changes nothing.
+- The rollback post-deploy verification runs with DEPLOY_ENVIRONMENT, which
+  enables the REQUIRED "Staging-only Objects Absent" gate where it applies.
+- The production environment is retired: no workflow targets it, and
+  deploy-production.yml no longer exists.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO / ".github" / "workflows"
 PRECHECK = "git show origin/staging:scripts/release/precheck_release_migrations.sh"
 
 
-@pytest.mark.parametrize("name", ["deploy-production.yml", "rollback.yml"])
-def test_precheck_runs_before_deploy_release(name):
-    text = (WORKFLOWS / name).read_text(encoding="utf-8")
+def test_precheck_runs_before_deploy_release():
+    text = (WORKFLOWS / "rollback.yml").read_text(encoding="utf-8")
     assert "expected_migrations:" in text and "required: true" in text.split("expected_migrations:", 1)[1][:600]
     assert "EXPECTED_MIGRATIONS: ${{ inputs.expected_migrations }}" in text
     assert PRECHECK in text
@@ -34,9 +32,7 @@ def test_rollback_precheck_runs_before_the_web_bundle_checkout():
     assert text.index(PRECHECK) < text.index("deploy_web_bundle.sh")
 
 
-def test_production_verification_enables_the_scope_gate():
-    text = (WORKFLOWS / "deploy-production.yml").read_text(encoding="utf-8")
-    assert "DEPLOY_ENVIRONMENT=production ./scripts/release/post_deploy_verify.sh" in text
+def test_rollback_verification_passes_the_environment():
     rollback = (WORKFLOWS / "rollback.yml").read_text(encoding="utf-8")
     assert 'DEPLOY_ENVIRONMENT="${ENVIRONMENT_NAME}" "${PROJECT_PATH}/scripts/release/post_deploy_verify.sh"' in rollback
 
@@ -47,8 +43,13 @@ def test_post_deploy_verify_runs_the_scope_gate_as_required():
     assert 'verify_environment_scope.sh"; then' in block and "REQUIRED_FAILED=1" in block
 
 
-def test_production_never_deploys_the_web_bundle():
-    assert "deploy_web_bundle" not in (WORKFLOWS / "deploy-production.yml").read_text(encoding="utf-8")
+def test_no_workflow_targets_the_retired_production_environment():
+    assert not (WORKFLOWS / "deploy-production.yml").exists()
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        assert "PRODUCTION_" not in text, path.name
+        assert "- production" not in text, path.name
+        assert "environment: production" not in text, path.name
 
 
 def test_deploy_release_passes_the_environment_to_the_runner():

@@ -1,5 +1,13 @@
 # Deployment Process
 
+> **Production retired (recorded 2026-12-14).** The production EC2 host was
+> terminated and its EBS volume, security group and key pair removed. The GitHub
+> `production` environment, the `PRODUCTION_*` secrets and the
+> `PRODUCTION_APPROVED_OPERATORS` variable were deleted, and
+> `.github/workflows/deploy-production.yml` was removed; `rollback.yml` now
+> targets staging only. Production content in this document is kept as a
+> historical record and is no longer an operable procedure.
+
 Status: PARTIAL · Last reviewed: 2026-08-30 · Owner: Engineering
 
 ## What `deploy_release.sh` does
@@ -64,6 +72,6 @@ that creates it.
 
 ## What is unverified
 
-Whether `deploy-production.yml` or `rollback.yml` have been executed
+Whether `deploy-production.yml` (now removed) or `rollback.yml` have been executed
 against a real host beyond the specific runs cited in
 [ci-cd.md](ci-cd.md) and [../10-operations/incident-history.md](../10-operations/incident-history.md).

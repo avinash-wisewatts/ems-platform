@@ -109,10 +109,7 @@ def test_staging_pipeline_runs_ems_web_by_digest_before_the_release_and_keeps_th
     assert bundle < container < release
 
 
-def test_production_never_deploys_the_web_container():
-    text = (WORKFLOWS / "deploy-production.yml").read_text(encoding="utf-8")
-    for forbidden in ("deploy_web", "EMS_WEB_IMAGE", "ems-web", "EMS_WEB_UPSTREAM"):
-        assert forbidden not in text
+def test_rollback_never_deploys_the_web_container():
     assert "deploy_web.sh" not in (WORKFLOWS / "rollback.yml").read_text(encoding="utf-8")
 
 

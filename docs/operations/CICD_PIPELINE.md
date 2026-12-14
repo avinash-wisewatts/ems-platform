@@ -1,5 +1,13 @@
 # EMS CI/CD Delivery Pipeline
 
+> **Production retired (recorded 2026-12-14).** The production EC2 host was
+> terminated and its EBS volume, security group and key pair removed. The GitHub
+> `production` environment, the `PRODUCTION_*` secrets and the
+> `PRODUCTION_APPROVED_OPERATORS` variable were deleted, and
+> `.github/workflows/deploy-production.yml` was removed; `rollback.yml` now
+> targets staging only. Production content in this document is kept as a
+> historical record and is no longer an operable procedure.
+
 This document describes the CI/CD architecture implemented for the EMS
 platform: what runs automatically, what a human must still configure on the
 GitHub side, and exactly what is (and is not) true about production.
@@ -87,8 +95,8 @@ older artifact.
 |---|---|---|
 | `.github/workflows/ci.yml` | `pull_request`, `push` (any branch), and `workflow_call` | Runs all automated gates. Never deploys anything. |
 | `.github/workflows/deploy-staging.yml` | `push` to `staging` | Calls `ci.yml`, then builds+pushes the immutable image, then deploys it to staging, then runs post-deploy verification. |
-| `.github/workflows/deploy-production.yml` | `workflow_dispatch` only | Takes a proven `image_tag` + `release_git_sha` as input. Authorization is procedural, not GitHub-enforced: only the repository owner can dispatch this workflow, and `image_tag`/`release_git_sha` must correspond to a known staging release recorded in `.deploy-history/staging.log`. **Never executed as part of this task.** |
-| `.github/workflows/rollback.yml` | `workflow_dispatch` only | Redeploys a chosen previous `image_tag` to `staging` or `production`. **Never executed as part of this task.** |
+| ~~`.github/workflows/deploy-production.yml`~~ (removed 2026-12-14, production retired) | `workflow_dispatch` only | Took a proven `image_tag` + `release_git_sha` as input. Authorization is procedural, not GitHub-enforced: only the repository owner can dispatch this workflow, and `image_tag`/`release_git_sha` must correspond to a known staging release recorded in `.deploy-history/staging.log`. **Never executed as part of this task.** |
+| `.github/workflows/rollback.yml` | `workflow_dispatch` only | Redeploys a chosen previous `image_tag` to `staging` (production target removed 2026-12-14). **Never executed as part of this task.** |
 
 ## CI gates (what actually runs, and why each one uses existing tooling)
 
@@ -469,10 +477,10 @@ Reusing the existing naming convention from the current
 | `STAGING_USER` | staging | Already exists | SSH user |
 | `STAGING_SSH_KEY` | staging | Already exists | SSH private key |
 | `STAGING_PROJECT_PATH` | staging | Already exists | Repository checkout path on the staging host |
-| `PRODUCTION_HOST` | production | **New -- required before `deploy-production.yml` can ever run** | SSH target for production |
-| `PRODUCTION_USER` | production | **New** | SSH user |
-| `PRODUCTION_SSH_KEY` | production | **New** | SSH private key |
-| `PRODUCTION_PROJECT_PATH` | production | **New** | Repository checkout path on the production host |
+| `PRODUCTION_HOST` | production | **Deleted 2026-12-14** (production retired) | SSH target for production |
+| `PRODUCTION_USER` | production | **Deleted 2026-12-14** | SSH user |
+| `PRODUCTION_SSH_KEY` | production | **Deleted 2026-12-14** | SSH private key |
+| `PRODUCTION_PROJECT_PATH` | production | **Deleted 2026-12-14** | Repository checkout path on the production host |
 | `REGISTRY_USERNAME` | staging, production (optional) | **New, optional** | Overrides the default GHCR pull credential (`github.actor` / `GITHUB_TOKEN`) on the deploy host, e.g. with a long-lived PAT if that is preferred |
 | `REGISTRY_PASSWORD` | staging, production (optional) | **New, optional** | Paired with `REGISTRY_USERNAME` |
 

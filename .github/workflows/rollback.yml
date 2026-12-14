@@ -1,7 +1,7 @@
 name: Rollback Deployment
 
 # Application rollback: redeploy a previously-built, previously-verified
-# immutable image tag to the chosen environment. Reuses the exact same
+# immutable image tag to staging. Reuses the exact same
 # deploy_release.sh / post_deploy_verify.sh path as a normal deployment --
 # a rollback IS a deployment, just of an older tag.
 #
@@ -11,8 +11,9 @@ name: Rollback Deployment
 # one here would be unsafe. See docs/operations/CICD_PIPELINE.md, section
 # "Rollback strategy", for what this does and does not cover.
 #
-# Never automatically triggered. Rolling back production requires the same
-# `production` Environment approval gate as a forward deployment.
+# Never automatically triggered. Staging is the only target: the production
+# environment was retired in December 2026 (EC2 host terminated, its GitHub
+# environment and secrets removed, deploy-production.yml deleted).
 #
 # Finding the previous good tag:
 #   - GHCR retains every git-SHA-tagged image indefinitely (tags are never
@@ -28,12 +29,11 @@ on:
   workflow_dispatch:
     inputs:
       target_environment:
-        description: "Environment to roll back"
+        description: "Environment to roll back (staging only; production is retired)"
         required: true
         type: choice
         options:
           - staging
-          - production
       image_tag:
         description: "Exact previously-deployed image reference to roll back to"
         required: true
@@ -61,9 +61,9 @@ jobs:
       - name: Roll back over SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ inputs.target_environment == 'production' && secrets.PRODUCTION_HOST || secrets.STAGING_HOST }}
-          username: ${{ inputs.target_environment == 'production' && secrets.PRODUCTION_USER || secrets.STAGING_USER }}
-          key: ${{ inputs.target_environment == 'production' && secrets.PRODUCTION_SSH_KEY || secrets.STAGING_SSH_KEY }}
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
           envs: RELEASE_SHA,APP_IMAGE,WEB_IMAGE,REGISTRY_USERNAME,REGISTRY_PASSWORD,PROJECT_PATH_VALUE,ENV_NAME_VALUE,EXPECTED_MIGRATIONS
           script: |
             set -euo pipefail
@@ -104,6 +104,6 @@ jobs:
           APP_IMAGE: ${{ inputs.image_tag }}
           WEB_IMAGE: ${{ inputs.web_image_tag }}
           ENV_NAME_VALUE: ${{ inputs.target_environment }}
-          PROJECT_PATH_VALUE: ${{ inputs.target_environment == 'production' && secrets.PRODUCTION_PROJECT_PATH || secrets.STAGING_PROJECT_PATH }}
+          PROJECT_PATH_VALUE: ${{ secrets.STAGING_PROJECT_PATH }}
           REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
