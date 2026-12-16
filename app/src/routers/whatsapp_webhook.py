@@ -12,7 +12,9 @@ Only message STATUSES are processed (sent / delivered / read / failed),
 mapped by provider message id. Inbound messages (including any STOP reply)
 are acknowledged and ignored: their text is never stored or logged
 (opt-out handling is a later, separately approved step). Recipient numbers
-in the payload are never logged. Without EMS_WHATSAPP_APP_SECRET and
+in the payload are never logged. The verify token arrives in the query string,
+so the customer API redacts it from the request log (src/log_redaction.py).
+Without EMS_WHATSAPP_APP_SECRET and
 EMS_WHATSAPP_WEBHOOK_VERIFY_TOKEN the endpoint answers 404.
 """
 
@@ -44,11 +46,17 @@ def _settings() -> WhatsAppSettings:
     return get_whatsapp_settings()
 
 
+def _equal(expected: str, given: str) -> bool:
+    """Constant time. Compared as bytes: compare_digest raises on non-ASCII text,
+    which would answer 500 with a traceback instead of refusing."""
+    return hmac.compare_digest(expected.encode("utf-8"), given.encode("utf-8", "surrogatepass"))
+
+
 def signature_valid(app_secret: str, body: bytes, header: str | None) -> bool:
     if not header or not header.startswith("sha256="):
         return False
     expected = hmac.new(app_secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header[len("sha256="):].strip().lower())
+    return _equal(expected, header[len("sha256="):].strip().lower())
 
 
 def extract_statuses(payload: Any) -> list[dict[str, Any]]:
@@ -89,7 +97,7 @@ async def verify_subscription(request: Request) -> Response:
         return JSONResponse({"error": "not_found", "detail": "Not found."}, status_code=404)
     params = request.query_params
     token = settings.webhook_verify_token.get_secret_value()  # type: ignore[union-attr]
-    if params.get("hub.mode") == "subscribe" and hmac.compare_digest(params.get("hub.verify_token") or "", token):
+    if params.get("hub.mode") == "subscribe" and _equal(token, params.get("hub.verify_token") or ""):
         return PlainTextResponse(params.get("hub.challenge") or "")
     return JSONResponse({"error": "forbidden", "detail": "Verification failed."}, status_code=403)
 

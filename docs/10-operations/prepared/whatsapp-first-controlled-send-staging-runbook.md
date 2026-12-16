@@ -173,7 +173,7 @@ Meta App Dashboard → WhatsApp → Configuration: callback URL `https://hooks-s
 verified, webhook field **`messages`** subscribed. WhatsApp → API Setup: the test phone is on the test sender's **verified
 recipient list**. Any mismatch → STOP.
 
-### 1.5 Webhook endpoint (read-only; never send the real verify token — uvicorn logs the query string)
+### 1.5 Webhook endpoint (read-only; never send the real verify token — servers without the log redaction write the query string to the request log)
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' 'https://hooks-staging.wisewatts.in/api/v1/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=1'
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' -d '{}' https://hooks-staging.wisewatts.in/api/v1/webhooks/whatsapp

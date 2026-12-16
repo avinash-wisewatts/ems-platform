@@ -1,6 +1,6 @@
 # Incident History
 
-Status: HISTORICAL narrative, kept current for recent entries · Last reviewed: 2026-10-23
+Status: HISTORICAL narrative, kept current for recent entries · Last reviewed: 2026-12-11
 Verification basis: Audit evidence, Repository, Staging, Production (read-only)
 
 This is a record of real incidents: root cause, fix, and verification
@@ -8,6 +8,42 @@ evidence. For the current open/closed status of any item mentioned here,
 check [../06-platform/](../06-platform/) and
 [troubleshooting.md](troubleshooting.md) — this page is the story, not the
 live status.
+
+## Staging WhatsApp webhook verify token in the request log (2026-12-11)
+
+**What happened.** Meta's webhook subscription check sends the verify token
+in the query string, twice (`hub.verify_token` and `hub_verify_token`).
+uvicorn writes full query strings to its access log, so the check of
+2026-12-02 08:02 IST left the staging token in plain text in the
+`ems-customer-api` container log. It was found on 2026-12-11 while that log
+was read for another investigation; most of the value was then also shown in
+that working session's output. The token was treated as compromised.
+
+**Impact.** Staging only. The token only lets a caller complete the
+subscription check; receipts are authenticated by the app secret's
+signature, which was not exposed. One log line held it; no other container
+log, the Git history or the system journal did. The host's log files are
+readable by the Docker group and root. An env backup of 2026-12-02 (mode 600) still
+holds the retired value. Whether disk snapshots of the host exist is not
+known. Production was not inspected: its release (`8abd023`) predates the
+webhook, and the token was created for staging on 2026-12-02.
+
+**Done on 2026-12-11.** New random token written on the host without being
+displayed; only `customer-api` recreated (same image, healthy in 14 s).
+Verified: new token accepted, old and invalid tokens refused (403), signed
+callback 200, wrongly signed 401. The container's log up to the rotation is
+kept with the token replaced, in `~/.ems-incident/` on the host (mode 600);
+the original was removed with the old container.
+
+**Prevention.** `app/src/log_redaction.py` replaces credential-like query
+values in the customer API's request log; `edge/Caddyfile` does the same for
+the proxy, which logs the full URI when an upstream is down. Neither is
+active until deployed: the customer API by its own workflow, the proxy by an
+approved restart of `edge`.
+
+**Open.** Do not repeat the subscription check in the Meta dashboard (it
+would log the new token) until both are deployed; then enter the new token
+there.
 
 ## Production-only database drift found by the hotfix parity audit (2026-10-23)
 

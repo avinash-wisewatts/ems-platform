@@ -34,6 +34,7 @@ from src.auth.customer_middleware import CustomerAuthenticationMiddleware
 from src.config import use_core_settings
 from src.customer_config import get_customer_settings
 from src.database import close_database_pool, database_connection, open_database_pool
+from src.log_redaction import install_request_log_redaction
 from src.report_export_worker import ReportExportWorker
 from src.routers.analytics_api import router as analytics_api_router
 from src.routers.alerts_api import router as alerts_api_router
@@ -45,6 +46,8 @@ from src.routers.whatsapp_webhook import router as whatsapp_webhook_router
 
 settings = get_customer_settings()
 use_core_settings(settings)
+# The webhook subscription check carries its token in the query string.
+install_request_log_redaction()
 
 
 @asynccontextmanager
